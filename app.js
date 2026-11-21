@@ -102,7 +102,7 @@
   }
   function vEntry() {
     var recent = recentNames();
-    app.innerHTML = '<div class="entry">' + kakaoBar() + logo(68, true) +
+    app.innerHTML = '<div class="entry">' + kakaoBar() + '<img class="cover" src="cover.webp" alt="Silver Book 표지" width="150" height="150">' +
       '<h2>' + APP + '</h2><p class="muted">Silver Book 원어민 소리를 듣고 따라 말하고, 한글을 보고 영어로 말해요.</p>' +
       (recent.length ? '<div class="small muted" style="margin-bottom:-6px">최근 들어간 이름 · 누르면 바로 들어가요</div><div class="recent">' + recent.map(function (n, i) { return '<span class="rn"><button class="rnb" data-rn="' + i + '">' + esc(n) + '</button><button class="rnx" data-rx="' + i + '" aria-label="' + esc(n) + ' 지우기">×</button></span>'; }).join('') + '</div>' : '') +
       '<input id="nm" placeholder="' + (recent.length ? '다른 이름으로 들어가기' : '코치 이름') + '" autocomplete="off">' +
