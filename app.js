@@ -80,16 +80,18 @@
   window.addEventListener('popstate', function (e) {
     var st = (e.state && e.state.s) || (S.coach ? 'home' : 'entry');
     if (S.screen === 'mp3' && S.mp3 && S.mp3.stage === 'run') { try { history.pushState({ s: 'mp3' }, ''); } catch (x) { } toast('만드는 중이에요. 끝날 때까지 기다려 주세요.'); return; }
+    if (S.screen === 'bulk' && S.bulk && S.bulk.stage === 'run') { try { history.pushState({ s: 'bulk' }, ''); } catch (x) { } toast('만드는 중이에요. 멈추려면 ‘이번 Lesson까지만 하고 멈추기’를 눌러 주세요.', 4000); return; }
     if (st === 'practice' && !S.sess) st = S.part ? 'part' : 'home';
     if (st === 'done' && !S.sess) st = S.part ? 'part' : 'home';
     if ((st === 'part' && !S.part) || (st === 'home' && !S.coach)) st = S.coach ? 'home' : 'entry';
-    if ((st === 'admin' || st === 'mp3' || st === 'edit') && !AD) st = 'entry';
+    if ((st === 'admin' || st === 'mp3' || st === 'edit' || st === 'bulk') && !AD) st = 'entry';
     if (st === 'mp3' && !S.mp3) st = 'admin';
+    if (st === 'bulk' && !S.bulk) st = 'admin';
     if (st === 'edit' && !S.edit) st = 'admin';
     S.screen = st; stopAll(); render();
   });
   function render() {
-    var f = { entry: vEntry, home: vHome, part: vPart, practice: vPractice, done: vDone, admin: vAdmin, mp3: vMp3, edit: vEdit }[S.screen] || vEntry;
+    var f = { entry: vEntry, home: vHome, part: vPart, practice: vPractice, done: vDone, admin: vAdmin, mp3: vMp3, edit: vEdit, bulk: vBulk }[S.screen] || vEntry;
     f();
   }
 
@@ -733,7 +735,8 @@
     if (S.tab === 'sen') {
       h += '<div class="card"><b>mp3로 Lesson 만들기</b><div class="small muted" style="margin:4px 0 10px">교재 mp3를 올리면 문장별로 자르고, 영어를 받아쓰고, 한글 뜻 초안을 채워요. 원어민 음성은 mp3 소리를 그대로 써요. PC에서 하는 걸 추천해요.</div>' +
         (AD.hasKey ? '' : '<div class="note" style="margin:0 0 10px">받아쓰기에 구글 음성 인식을 써요. 먼저 ‘음성·설정’ 탭에서 API 키를 등록해 주세요.</div>') +
-        '<label for="mf" class="btn">mp3 파일 고르기</label><input id="mf" type="file" accept=".mp3,audio/mpeg,audio/mp3" class="hidefile"></div>';
+        '<label for="mf" class="btn">mp3 파일 고르기 (여러 개 가능)</label><input id="mf" type="file" multiple accept=".mp3,audio/mpeg,audio/mp3" class="hidefile">' +
+        '<div class="small muted" style="margin-top:8px">여러 개를 고르면 Lesson 번호 순서로 차례차례 만들어요. 만들 개수도 정할 수 있어요.</div></div>';
       h += '<div class="card"><b>엑셀로 올리기</b><div class="small muted" style="margin:4px 0 10px">고친 문장 파일(.xlsx·.csv)을 다시 올려요. 파일에 들어 있는 Lesson은 통째로 새 내용으로 바뀌고, 다른 Lesson은 그대로예요. ID가 같은 문장은 mp3 음성을 그대로 써요.</div>' +
         '<label for="ff" class="btn sec">엑셀 파일 고르기</label><input id="ff" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidefile">' +
         '<div class="small muted" style="margin-top:10px">열 이름: ID · Lesson · 묶음 · 한글 · 영어 · 다른정답 · 공개<br>다른정답이 여러 개면 / 로 나눠 주세요. 공개에 N을 쓰면 코치에게 안 보여요.</div></div>';
@@ -804,7 +807,7 @@
     each('[data-t]', function (b) { b.onclick = function () { S.tab = b.getAttribute('data-t'); if (S.tab === 'use') S.use = null; render(); }; });
     function done(p, msg) { return p.then(function (d) { if (d && d.parts) AD = d; if (msg) toast(msg); render(); }).catch(function (e) { toast(e.message, 4000); }); }
     if (S.tab === 'sen') {
-      document.getElementById('mf').onchange = function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) openMp3(f); };
+      document.getElementById('mf').onchange = function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; if (fs.length > 1) openBulk(fs); else if (fs[0]) openMp3(fs[0]); };
       document.getElementById('ff').onchange = function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
       each('[data-ed]', function (b) { b.onclick = function () { openEdit(b.getAttribute('data-ed')); }; });
       each('[data-xl]', function (b) { b.onclick = function () { var k = b.getAttribute('data-xl'); call('adminSentences', { pin: S.pin, key: k }).then(function (d) { exportXlsx(k, d.sentences); }).catch(function (e) { toast(e.message, 4000); }); }; });
@@ -1122,6 +1125,265 @@
       });
     }
     step(true);
+  }
+
+  // ---------- mp3 여러 개로 Lesson 만들기 ----------
+  var STT_PER_SEC = 235 / 725;   // Lesson 1 실제 기록: 12분 5초 mp3 → 받아쓰기 235초
+  var MAKE_PER_SEC = 150 / 725;  // 만드는 시간 어림: 12분짜리 mp3 하나에 2분 30초쯤
+  function pad3(n) { n = String(n); while (n.length < 3) n = '0' + n; return n; }
+  function lessonCmp(a, b) {
+    var x = parseFloat(a), y = parseFloat(b);
+    if (isNaN(x) && isNaN(y)) return a < b ? -1 : (a > b ? 1 : 0);
+    if (isNaN(x)) return 1; if (isNaN(y)) return -1;
+    return x - y;
+  }
+  // 중간에 멈춘 Lesson을 기억해 두었다가 다음에 이어서 만들어요 (이 브라우저 기준)
+  function doingSet() { var o = {}; try { o = JSON.parse(ls('bulk_doing') || '{}'); } catch (e) { o = {}; } return o; }
+  function markDoing(les, on) { var o = doingSet(); if (on) o[les] = 1; else delete o[les]; ls('bulk_doing', JSON.stringify(o)); }
+  var wakeLock = null;
+  function keepAwake(on) {
+    try {
+      if (on && !wakeLock && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; w.addEventListener && w.addEventListener('release', function () { wakeLock = null; }); }).catch(function () { });
+      if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.bulk && S.bulk.stage === 'run') keepAwake(true); });
+  window.addEventListener('beforeunload', function (e) { if ((S.bulk && S.bulk.stage === 'run') || (S.mp3 && S.mp3.stage === 'run')) { e.preventDefault(); e.returnValue = ''; } });
+  // 파일 앞부분만 읽어 길이를 어림해요 (파일 전체를 읽지 않아서 빨라요)
+  function mp3Dur(file) {
+    return file.slice(0, 131072).arrayBuffer().then(function (buf) {
+      var M = mp3Frames(new Uint8Array(buf)), f = M.frames, bytes = 0;
+      if (f.length < 3 || !M.dur) return 0;
+      for (var i = 0; i < f.length; i++) bytes += f[i].len;
+      return Math.max(0, (file.size - f[0].off) * (M.dur / bytes));
+    }).catch(function () { return 0; });
+  }
+  function openBulk(files) {
+    var list = files.filter(function (f) { return /\.mp3$/i.test(f.name) || /mpeg|mp3/.test(f.type); });
+    if (!list.length) return toast('mp3 파일을 골라 주세요.');
+    if (list.length === 1) return openMp3(list[0]);
+    if (list.length < files.length) toast('mp3가 아닌 파일 ' + (files.length - list.length) + '개는 뺐어요.');
+    var doing = doingSet();
+    var items = list.map(function (f) { return { file: f, name: f.name, lesson: guessLesson(f.name), on: true, status: '', done: 0, total: 0, made: 0, empty: 0, err: '', dur: 0 }; });
+    items.forEach(function (it) { it.partial = !!doing[it.lesson]; });
+    items.sort(function (a, b) { return lessonCmp(a.lesson, b.lesson) || (a.name < b.name ? -1 : 1); });
+    S.bulk = { items: items, count: 'all', policy: 'skip', translate: true, stage: 'ready', msg: '', durDone: 0 };
+    bulkHave(S.bulk);
+    go('bulk');
+    var B = S.bulk, k = 0;
+    (function nextDur() {
+      if (S.bulk !== B || k >= items.length) return;
+      var it = items[k++];
+      mp3Dur(it.file).then(function (d) {
+        it.dur = d; B.durDone = k;
+        var el = document.querySelector('[data-bd="' + B.items.indexOf(it) + '"]'); if (el && d) el.textContent = mmss(d);
+        if (k % 10 === 0 || k === items.length) bulkUpdateEst();
+        nextDur();
+      });
+    })();
+  }
+  function bulkHave(B) {
+    var have = {}; ((AD && AD.parts) || []).forEach(function (p) { have[p.key] = p.count; });
+    B.items.forEach(function (it) { it.have = have[it.lesson] || 0; if (!it.have) it.partial = false; });
+  }
+  function bulkDups(B) {
+    var n = {}, d = {};
+    B.items.forEach(function (it) { if (it.on && it.lesson) n[it.lesson] = (n[it.lesson] || 0) + 1; });
+    Object.keys(n).forEach(function (k) { if (n[k] > 1) d[k] = 1; });
+    return d;
+  }
+  function bulkCan(B, it, dup) {
+    if (!it.on || !it.lesson || dup[it.lesson] || it.status === 'done') return false;
+    return !it.have || it.partial || B.policy === 'replace';
+  }
+  function bulkQueue(B) {
+    var dup = bulkDups(B), list = B.items.filter(function (it) { return bulkCan(B, it, dup); });
+    var n = B.count === 'all' ? list.length : Math.max(0, parseInt(B.count, 10) || 0);
+    return list.slice(0, n);
+  }
+  function bulkEstHtml(B) {
+    var q = B.stage === 'run' ? B.q.filter(function (it) { return it.status !== 'done'; }) : bulkQueue(B), dur = 0, known = 0;
+    q.forEach(function (it) { if (it.dur) { dur += it.dur; known++; } });
+    if (known && known < q.length) dur = dur / known * q.length;
+    if (!q.length) return '<div class="small muted">만들 Lesson이 없어요. 체크와 번호를 확인해 주세요.</div>';
+    if (!known) return '<div class="small muted">파일 길이를 재는 중이에요…</div>';
+    var stt = Math.round(dur * STT_PER_SEC), mk = dur * MAKE_PER_SEC, su = AD.stt || {}, set = AD.settings || {};
+    var used = (su.usedSec || 0) + (su.trSec || 0), free = (Number(set.freeMin) || 60) * 60, over = Math.max(0, used + stt - free) - Math.max(0, used - free);
+    var usd = over / 60 * (Number(set.sttPrice) || 0.024);
+    return '<div class="small"><b>이번에 만들 Lesson ' + q.length + '개</b> · 받아쓰기 약 ' + Math.round(stt / 60) + '분 · 걸리는 시간 약 ' + Math.max(1, Math.round(mk * 0.8 / 60)) + '~' + Math.max(2, Math.round(mk * 1.3 / 60)) + '분</div>' +
+      '<div class="small muted" style="margin-top:4px">이번 달 음성 인식: 지금까지 ' + Math.round(used / 60) + '분 + 이번 약 ' + Math.round(stt / 60) + '분 (무료 ' + Math.round(free / 60) + '분은 연습 채점과 합계) → ' +
+      (usd > 0 ? '무료를 넘는 부분 예상 비용 <b>' + money(usd, Number(set.krw) || 1400) + '</b>' : '<b>무료 안이에요</b>') + '</div>' +
+      (B.translate && q.length > 40 ? '<div class="small" style="margin-top:6px;color:var(--warn);font-weight:600">구글 번역은 하루 약 5,000문장(Lesson 50개쯤)까지예요. 넘으면 한글 뜻이 빈 채로 만들어져요. 하루 40개 이하로 나눠 만드는 걸 추천해요.</div>' : '');
+  }
+  function bulkUpdateEst() { var el = document.getElementById('best'); if (el && S.bulk) el.innerHTML = bulkEstHtml(S.bulk); }
+  function bulkStatus(B, it, dup, inQ) {
+    if (it.status === 'read') return ['run', '소리 분석 중…'];
+    if (it.status === 'run') return ['run', it.done + ' / ' + it.total + ' 문장'];
+    if (it.status === 'queued') return ['', '차례 기다리는 중'];
+    if (it.status === 'done') return [it.noKo ? 'warn' : 'ok', '완료 · ' + it.made + '문장' + (it.empty ? ' (받아쓰기 안 된 ' + it.empty + '개 숨김)' : '') + (it.noKo ? ' · 한글 뜻 빈 문장 ' + it.noKo + '개' : '')];
+    if (it.status === 'error') return ['bad', '오류: ' + it.err];
+    if (!it.on) return ['', '빼기'];
+    if (!it.lesson) return ['bad', '번호를 넣어 주세요'];
+    if (dup[it.lesson]) return ['bad', '번호가 겹쳐요 · 하나만 체크해 주세요'];
+    if (it.have && it.partial) return [inQ ? 'warn' : '', '중간에 멈춤 (' + it.have + '문장) · 이어서 만들어요'];
+    if (it.have && B.policy !== 'replace') return ['', '이미 있음 (' + it.have + '문장) · 건너뛰어요'];
+    if (it.have) return ['warn', '이미 있음 (' + it.have + '문장) · 지우고 새로 만들어요'];
+    return [inQ ? 'ok' : '', inQ ? '이번에 만들어요' : '다음에 만들어요'];
+  }
+  function vBulk() {
+    var B = S.bulk, run = B.stage === 'run', dup = bulkDups(B), q = run ? B.q : bulkQueue(B);
+    var can = B.items.filter(function (it) { return bulkCan(B, it, dup); }).length;
+    var nHave = B.items.filter(function (it) { return it.have && !it.partial; }).length, nBad = B.items.filter(function (it) { return it.on && (!it.lesson || dup[it.lesson]); }).length;
+    var h = '<div class="top"><button class="ib" id="bk" aria-label="뒤로"' + (run ? ' disabled' : '') + '>' + IC.back + '</button><h1>mp3 여러 개로 Lesson 만들기</h1></div>';
+    h += '<div class="card"><div style="font-size:18px;font-weight:800">파일 ' + B.items.length + '개</div>' +
+      '<div class="small muted" style="margin-top:2px">만들 수 있는 Lesson ' + can + '개' + (nHave ? ' · 이미 있는 Lesson ' + nHave + '개' : '') + (nBad ? ' · <span style="color:var(--bad)">번호 확인 필요 ' + nBad + '개</span>' : '') + '</div>';
+    if (!run && B.stage !== 'done') {
+      var counts = [1, 2, 3, 5, 10, 20, 30, 50].filter(function (n) { return n < can; });
+      var isCustom = B.custom || (B.count !== 'all' && counts.indexOf(+B.count) < 0);
+      h += '<label class="f">이번에 만들 개수</label><div class="row" style="gap:8px"><select id="bcount" style="flex:1">' +
+        '<option value="all"' + (B.count === 'all' ? ' selected' : '') + '>전체 (' + can + '개)</option>' +
+        counts.map(function (n) { return '<option value="' + n + '"' + (String(B.count) === String(n) ? ' selected' : '') + '>' + n + '개</option>'; }).join('') +
+        '<option value="custom"' + (isCustom ? ' selected' : '') + '>직접 입력</option></select>' +
+        (isCustom ? '<input id="bnum" type="number" inputmode="numeric" min="1" max="' + can + '" value="' + esc(B.count) + '" style="width:90px;flex:none">' : '') + '</div>' +
+        '<div class="small muted" style="margin-top:6px">체크한 파일 중 아직 안 만든 Lesson부터 번호 순서로 만들어요.</div>' +
+        (nHave ? '<label class="f">이미 있는 Lesson은</label><select id="bpol"><option value="skip"' + (B.policy === 'skip' ? ' selected' : '') + '>건너뛰기 (추천)</option><option value="replace"' + (B.policy === 'replace' ? ' selected' : '') + '>지우고 새로 만들기</option></select>' : '') +
+        '<label class="swrow" style="margin-top:10px"><input type="checkbox" id="btr"' + (B.translate ? ' checked' : '') + '><span>한글 뜻 초안 자동으로 채우기 (구글 번역 · 무료)</span></label>';
+    }
+    if (B.stage !== 'done') h += '<div class="note" id="best">' + bulkEstHtml(B) + '</div>';
+    if (!AD.hasKey) h += '<div class="err">먼저 ‘음성·설정’ 탭에서 API 키를 등록해 주세요.</div>';
+    if (B.msg) h += '<div class="err">' + esc(B.msg) + '</div>';
+    if (run) {
+      var dn = B.q.filter(function (it) { return it.status === 'done'; }).length, cur = B.q[B.qi];
+      var frac = cur && cur.total ? cur.done / cur.total : 0;
+      h += '<div class="prog"><i style="width:' + Math.round((dn + frac) / Math.max(1, B.q.length) * 100) + '%"></i></div>' +
+        '<div class="small center"><b>' + dn + ' / ' + B.q.length + ' Lesson</b>' + (cur ? ' · ' + esc(partName(cur.lesson)) + (cur.status === 'read' ? ' 소리 분석 중' : ' 만드는 중 ' + cur.done + '/' + cur.total) : '') + '</div>' +
+        '<div class="small muted center" style="margin-top:4px">창을 켜 둔 채로 두세요. 만드는 동안 화면이 꺼지지 않게 해 두었어요.</div>' +
+        '<button class="btn sec" id="bstop" style="margin-top:12px"' + (B.stopReq ? ' disabled' : '') + '>' + (B.stopReq ? '이번 Lesson이 끝나면 멈춰요…' : '이번 Lesson까지만 하고 멈추기') + '</button>';
+    } else if (B.stage === 'done') {
+      var made = B.q.filter(function (it) { return it.status === 'done'; }), left = B.items.filter(function (it) { return bulkCan(B, it, dup); }).length;
+      var noKo = made.reduce(function (a, it) { return a + (it.noKo || 0); }, 0);
+      if (noKo) h += '<div class="note">한글 뜻이 비어 있는 문장이 ' + noKo + '개 있어요. 구글 번역 하루 한도를 넘었을 수 있어요. ‘문장 보기·고치기’에서 채울 수 있어요.</div>';
+      h += '<div class="okbox">Lesson ' + made.length + '개를 만들었어요.' + (B.stopped ? ' (중간에 멈췄어요)' : '') + (left ? ' 남은 Lesson ' + left + '개는 다음에 같은 파일들을 다시 고르면 이어서 만들 수 있어요.' : '') + '</div>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sec" id="bagain"' + (left ? '' : ' disabled') + '>이어서 만들기</button><button class="btn" id="badmin">관리자 화면</button></div>';
+    } else {
+      h += '<div class="small muted" style="margin-top:10px">PC에서 창을 켜 둔 채로 해 주세요. 중간에 멈춰도 같은 파일들을 다시 고르면 이어서 만들어요.</div>' +
+        '<button class="btn" id="brun" style="margin-top:12px"' + (AD.hasKey && q.length ? '' : ' disabled') + '>만들기 시작 · Lesson ' + q.length + '개</button>';
+    }
+    h += '</div>';
+    var inQ = {}; q.forEach(function (it) { inQ[B.items.indexOf(it)] = 1; });
+    h += '<div class="card" style="padding:6px 14px">' + (run ? '' : '<div class="row" style="justify-content:flex-start;gap:8px;padding:8px 0 4px"><button class="chip" id="ball">전체 선택</button><button class="chip" id="bnone">전체 해제</button></div>') +
+      B.items.map(function (it, i) {
+        var st = bulkStatus(B, it, dup, inQ[i]), col = { ok: 'var(--good)', bad: 'var(--bad)', warn: 'var(--warn)', run: 'var(--main)' }[st[0]] || 'var(--sub)';
+        var pr = it.status === 'run' && it.total ? '<div class="prog" style="margin:6px 0 0"><i style="width:' + Math.round(it.done / it.total * 100) + '%"></i></div>' : '';
+        return '<div class="sgr' + (it.on ? '' : ' off') + '"><input type="checkbox" data-bo="' + i + '"' + (it.on ? ' checked' : '') + (run ? ' disabled' : '') + ' aria-label="넣기">' +
+          '<div class="tx"><div class="small" style="word-break:break-all">' + esc(it.name) + ' <span class="muted" style="white-space:nowrap" data-bd="' + i + '">' + (it.dur ? mmss(it.dur) : '') + '</span></div>' +
+          '<div class="small" style="color:' + col + ';margin-top:2px;font-weight:600">' + esc(st[1]) + '</div>' + pr + '</div>' +
+          '<label class="small muted" style="flex:none;display:flex;align-items:center;gap:4px">Lesson<input data-bl="' + i + '" value="' + esc(it.lesson) + '" inputmode="numeric"' + (run ? ' disabled' : '') + ' style="width:58px;padding:6px 8px;font-size:14px"></label></div>';
+      }).join('') + '</div>';
+    app.innerHTML = h;
+    document.getElementById('bk').onclick = function () { if (!run) history.back(); };
+    var bc = document.getElementById('bcount');
+    if (bc) bc.onchange = function () {
+      B.custom = bc.value === 'custom';
+      B.count = B.custom ? String(Math.max(1, Math.min(can, parseInt(B.count, 10) || 3))) : bc.value;
+      render(); var bn = document.getElementById('bnum'); if (bn) { bn.focus(); bn.select(); }
+    };
+    var bn = document.getElementById('bnum');
+    if (bn) bn.onchange = function () { var v = parseInt(bn.value, 10); B.count = v > 0 ? String(Math.min(v, can)) : '1'; render(); };
+    var bp = document.getElementById('bpol'); if (bp) bp.onchange = function () { B.policy = bp.value; render(); };
+    var bt = document.getElementById('btr'); if (bt) bt.onchange = function () { B.translate = bt.checked; };
+    each('[data-bo]', function (c) { c.onchange = function () { B.items[+c.getAttribute('data-bo')].on = c.checked; render(); }; });
+    each('[data-bl]', function (inp) { inp.onchange = function () { var it = B.items[+inp.getAttribute('data-bl')]; it.lesson = inp.value.replace(/^lesson\s*/i, '').trim(); it.partial = !!doingSet()[it.lesson]; bulkHave(B); render(); }; });
+    var ba = document.getElementById('ball'); if (ba) ba.onclick = function () { B.items.forEach(function (it) { it.on = true; }); render(); };
+    var bnn = document.getElementById('bnone'); if (bnn) bnn.onclick = function () { B.items.forEach(function (it) { it.on = false; }); render(); };
+    var br = document.getElementById('brun'); if (br) br.onclick = startBulk;
+    var bs = document.getElementById('bstop'); if (bs) bs.onclick = function () { B.stopReq = true; render(); };
+    var bg = document.getElementById('bagain'); if (bg) bg.onclick = function () { B.stage = 'ready'; B.msg = ''; B.stopped = false; render(); };
+    var bd = document.getElementById('badmin'); if (bd) bd.onclick = function () { S.bulk = null; S.tab = 'sen'; go('admin'); };
+  }
+  function startBulk() {
+    var B = S.bulk, q = bulkQueue(B);
+    if (!q.length) return toast('만들 Lesson이 없어요.');
+    var rep = q.filter(function (it) { return it.have && !it.partial; });
+    if (rep.length) return confirmBox('이미 있는 Lesson ' + rep.length + '개(' + rep.slice(0, 5).map(function (it) { return partName(it.lesson); }).join(', ') + (rep.length > 5 ? ' …' : '') + ')는 문장·음성·고친 내용이 모두 지워지고 새로 만들어져요.\n계속할까요?', '지우고 새로 만들기', function () { runBulk(q); });
+    runBulk(q);
+  }
+  function runBulk(q) {
+    var B = S.bulk;
+    B.stage = 'run'; B.q = q; B.qi = 0; B.msg = ''; B.stopReq = false; B.stopped = false;
+    q.forEach(function (it) { if (it.status !== 'done') { it.status = 'queued'; it.err = ''; } });
+    keepAwake(true); render();
+    (function nextItem() {
+      if (S.bulk !== B) return keepAwake(false);
+      if (B.qi >= q.length || B.stopReq) {
+        B.stopped = B.stopReq && B.qi < q.length; B.stage = 'done'; keepAwake(false);
+        q.forEach(function (it) { if (it.status === 'queued') it.status = ''; });
+        adminLoad(function () { bulkHave(B); if (S.screen === 'bulk') render(); }, function () { });
+        return render();
+      }
+      var it = q[B.qi];
+      bulkOne(B, it).then(function () { B.qi++; nextItem(); }, function (e) {
+        if (S.bulk !== B) return keepAwake(false);
+        it.status = 'error'; it.err = (e && e.message) || '알 수 없는 오류';
+        q.forEach(function (x) { if (x.status === 'queued') x.status = ''; });
+        B.stage = 'ready'; B.msg = partName(it.lesson) + '에서 멈췄어요: ' + it.err + ' — 다시 ‘만들기 시작’을 누르면 만든 문장은 건너뛰고 이어서 만들어요.';
+        keepAwake(false); adminLoad(function () { bulkHave(B); if (S.screen === 'bulk') render(); }, function () { }); render();
+      });
+    })();
+  }
+  // 파일 하나: 읽기 → 자르기 → 이미 있는 문장 빼기 → 5문장씩 서버로
+  function bulkOne(B, it) {
+    var X = {}, replace = false;
+    it.status = 'read'; it.done = 0; it.total = 0; it.made = 0; it.empty = 0; it.noKo = 0; render();
+    return it.file.arrayBuffer().then(function (buf) {
+      X.M = mp3Frames(new Uint8Array(buf));
+      if (!X.M.frames.length) throw new Error('mp3 파일을 읽지 못했어요');
+      return decodeBlob(new Blob([buf]));
+    }).then(function (d) {
+      X.x = d.sr === 16000 ? d.data : resample16(d.data, d.sr);
+      if (!it.dur) it.dur = X.x.length / 16000;
+      X.segs = splitSegs(X.x, 16000, 0.7).segs.filter(function (s) { return s.on; });
+      if (!X.segs.length) throw new Error('문장을 찾지 못했어요');
+      return call('adminMp3Begin', { pin: S.pin, lesson: it.lesson });
+    }).then(function (b) {
+      if (b.stt) AD.stt = b.stt;
+      replace = B.policy === 'replace' && b.count > 0 && !it.partial;
+      var exist = {};
+      if (!replace) (b.mp3Ids || []).forEach(function (id) { exist[id] = 1; });
+      var list = X.segs.filter(function (s) { return !exist['L' + it.lesson + '-' + pad3(s.i + 1)]; });
+      it.total = X.segs.length; it.done = it.total - list.length; it.status = 'run';
+      markDoing(it.lesson, true); it.partial = true; render(); // 중간에 멈추면 다음에 지우지 않고 이어서 만들어요
+      return new Promise(function (resolve, reject) {
+        var i = 0, first = true, tries = 0;
+        (function step() {
+          if (S.bulk !== B) return reject(new Error('멈췄어요'));
+          if (i >= list.length) return resolve();
+          var chunk = list.slice(i, i + 5), items;
+          try { items = segItems(X, chunk); } catch (e) { return reject(new Error('소리를 자르지 못했어요: ' + e.message)); }
+          call('adminMp3Batch', { pin: S.pin, lesson: it.lesson, items: items, translate: B.translate, replace: !!(first && replace) }).then(function (r) {
+            first = false; tries = 0;
+            if (r.stt) AD.stt = r.stt;
+            (r.results || []).forEach(function (x) { if (!x.skipped) { it.made++; if (!x.en) it.empty++; else if (B.translate && !x.ko) it.noKo++; } });
+            i += chunk.length; it.done += chunk.length;
+            if (S.screen === 'bulk') render();
+            step();
+          }).catch(function (e) {
+            var fatal = /API 키|API를 켜|웹사이트 제한|비밀번호|Lesson 번호/.test(e.message || '');
+            if (!fatal && ++tries <= 2) return setTimeout(step, 4000 * tries); // 잠깐 끊긴 거면 두 번까지 다시 해 봐요
+            reject(e);
+          });
+        })();
+      });
+    }).then(function () {
+      it.status = 'done'; it.partial = false; markDoing(it.lesson, false);
+      X.x = null; X.M = null; X.segs = null; // 다 쓴 소리는 바로 비워요
+    });
+  }
+  function segItems(X, chunk) {
+    return chunk.map(function (s) {
+      var a = Math.max(s.lo, s.ta - 0.1), b = Math.min(s.hi, s.tb + 0.2);
+      return { src: s.i, g: s.g, dur: s.hi - s.lo, pcm: pcm16b64(X.x, Math.floor(a * 16000), Math.ceil(b * 16000)), mp3: bytesToB64(mp3Slice(X.M, s.lo, s.hi, s.min)) };
+    });
   }
 
   // ---------- 문장 보기·고치기 ----------
