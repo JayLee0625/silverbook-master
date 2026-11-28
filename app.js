@@ -4,7 +4,7 @@
   var CFG = window.APP_CONFIG || {};
   var APP = '실버북 마스터';
   var app = document.getElementById('app');
-  var S = { coach: '', pin: '', boot: null, home: null, part: null, sess: null, screen: 'entry', tab: 'sen', mode: 'l', mp3: null, edit: null };
+  var S = { coach: '', pin: '', boot: null, home: null, part: null, sess: null, screen: 'entry', tab: 'sen', mode: 'l', mp3: null, edit: null, day: null, calM: '' };
 
   // ---------- 작은 도구 ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -52,6 +52,56 @@
       '<text x="32" y="29" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bad)">오늘</text><text x="32" y="43" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bad)">완료</text></svg>';
   }
 
+  // ---------- 은색 부엉이 도장 (부엉이 챌린지 도장 모양 · 은박 + 헤어라인 결) ----------
+  (function () {
+    var d = document.createElement('div');
+    d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+      '<linearGradient id="sbkBase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F5F7"/><stop offset=".22" stop-color="#C4C9CF"/><stop offset=".42" stop-color="#E9EBEE"/><stop offset=".6" stop-color="#B2B8C0"/><stop offset=".8" stop-color="#DDE0E4"/><stop offset="1" stop-color="#A9AFB7"/></linearGradient>' +
+      '<linearGradient id="sbkFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5F6F8"/><stop offset=".28" stop-color="#D2D6DB"/><stop offset=".5" stop-color="#EDEFF1"/><stop offset=".72" stop-color="#C6CBD1"/><stop offset="1" stop-color="#EEF0F2"/></linearGradient>' +
+      '<filter id="sbkBrH" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.003 1.1" numOctaves="3" seed="7"/><feColorMatrix type="saturate" values="0"/></filter>' +
+      '<filter id="sbkBrF" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.006 2.4" numOctaves="2" seed="3"/><feColorMatrix type="saturate" values="0"/></filter>' +
+      '<filter id="sbkBrV" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75 0.004" numOctaves="2" seed="11"/><feColorMatrix type="saturate" values="0"/></filter>' +
+      '<filter id="sbkSoft"><feGaussianBlur stdDeviation="9"/></filter>' +
+      '<clipPath id="sbkDisc"><circle cx="100" cy="100" r="95"/></clipPath><clipPath id="sbkFc"><circle cx="100" cy="100" r="77"/></clipPath></defs></svg>';
+    document.body.appendChild(d.firstChild);
+  })();
+  var OWL_BODY = '<g transform="translate(100 98) scale(.54) translate(-100 -100)"><path d="M60 74 L66 42 L88 62 Q100 57 112 62 L134 42 L140 74 Q154 104 140 132 Q100 164 60 132 Q46 104 60 74 Z" fill="#2453CC"/>' +
+    '<circle cx="82" cy="93" r="17" fill="#fff"/><circle cx="118" cy="93" r="17" fill="#fff"/><circle cx="85" cy="95" r="7.5" fill="#2453CC"/><circle cx="115" cy="95" r="7.5" fill="#2453CC"/>' +
+    '<circle cx="88" cy="91" r="2.5" fill="#fff"/><circle cx="118" cy="91" r="2.5" fill="#fff"/><path d="M92 110 L100 124 L108 110 Z" fill="#F2A93B"/></g>';
+  var STAMP_FONT = 'font-family="-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',Pretendard,\'Noto Sans KR\',sans-serif"';
+  function owlStamp(day, px, rot) {
+    var lite = px < 70;
+    function star(x, y, k) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0 -10 L2.2 -2.2 L10 0 L2.2 2.2 L0 10 L-2.2 2.2 L-10 0 L-2.2 -2.2 Z" fill="#fff"/>'; }
+    return '<svg class="owlst" viewBox="0 0 200 200" width="' + px + '" height="' + px + '" role="img" aria-label="Day ' + day + ' 부엉이 도장"><g transform="rotate(' + (rot || 0) + ' 100 100)">' +
+      '<g clip-path="url(#sbkDisc)"><rect width="200" height="200" fill="url(#sbkBase)"/>' + (lite ? '' : '<rect width="200" height="200" filter="url(#sbkBrV)" opacity=".5" style="mix-blend-mode:overlay"/>') + '</g>' +
+      '<circle cx="100" cy="100" r="95" fill="none" stroke="#8F97A2" stroke-width="1.5"/>' +
+      '<circle cx="100" cy="100" r="87.5" fill="none" stroke="#2453CC" stroke-width="4.5" stroke-dasharray="1.5 8.5" stroke-linecap="round"/>' +
+      '<g clip-path="url(#sbkFc)"><rect width="200" height="200" fill="url(#sbkFace)"/>' + (lite ? '' :
+        '<rect width="200" height="200" filter="url(#sbkBrH)" opacity=".6" style="mix-blend-mode:overlay"/><rect width="200" height="200" filter="url(#sbkBrF)" opacity=".14" style="mix-blend-mode:multiply"/>' +
+        '<ellipse cx="72" cy="66" rx="62" ry="34" transform="rotate(-30 72 66)" fill="#fff" opacity=".55" filter="url(#sbkSoft)"/><ellipse cx="140" cy="140" rx="40" ry="20" transform="rotate(-30 140 140)" fill="#fff" opacity=".3" filter="url(#sbkSoft)"/>') + '</g>' +
+      '<circle cx="100" cy="100" r="77" fill="none" stroke="#2453CC" stroke-width="4"/>' +
+      star(50, 48, .9) + star(158, 72, .6) + star(148, 150, .5) + star(38, 126, .45) + OWL_BODY +
+      '<text x="100" y="54" text-anchor="middle" font-size="19" font-weight="900" fill="#2453CC" ' + STAMP_FONT + '>Day ' + day + '</text>' +
+      '<rect x="47" y="137" width="106" height="29" rx="14.5" fill="#2453CC"/><rect x="47" y="137" width="106" height="13" rx="6.5" fill="#fff" opacity=".14"/>' +
+      '<text x="100" y="157.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" ' + STAMP_FONT + '>참 잘했어요</text></g></svg>';
+  }
+  // "쾅!" 도장 찍기
+  function stampAnim(day, late) {
+    var ov = document.createElement('div'); ov.className = 'owlfx'; ov.setAttribute('role', 'status');
+    ov.innerHTML = '<div class="owlfx-in"><div class="owlfx-st">' + owlStamp(day, 240, -8) + (late ? '<span class="latepill big">늦은 도장</span>' : '') + '</div>' +
+      '<b class="owlfx-t">쾅! Day ' + day + ' 도장</b><span class="owlfx-s">' + (late ? '밀린 Day를 보충했어요' : '오늘 학습 완료!') + '</span></div>';
+    document.body.appendChild(ov);
+    try { if (navigator.vibrate) navigator.vibrate([30, 40, 60]); } catch (e) { }
+    var t = setTimeout(close, 2800);
+    function close() { clearTimeout(t); ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 220); }
+    ov.onclick = close;
+  }
+  var DOWK = ['일', '월', '화', '수', '목', '금', '토'];
+  function ymdD(x) { var p = String(x).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function md(x) { if (!x) return ''; var d = ymdD(x); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '(' + DOWK[d.getUTCDay()] + ')'; }
+  function halfName(h) { return h ? '뒷부분 (2/2)' : '앞부분 (1/2)'; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
   // ---------- 서버 ----------
   function call(action, data) {
     if (window.__MOCK_API) return window.__MOCK_API(action, data || {});
@@ -83,6 +133,9 @@
     if (S.screen === 'bulk' && S.bulk && S.bulk.stage === 'run') { try { history.pushState({ s: 'bulk' }, ''); } catch (x) { } toast('만드는 중이에요. 멈추려면 ‘이번 Lesson까지만 하고 멈추기’를 눌러 주세요.', 4000); return; }
     if (st === 'practice' && !S.sess) st = S.part ? 'part' : 'home';
     if (st === 'done' && !S.sess) st = S.part ? 'part' : 'home';
+    if (st === 'day' && (!S.day || !S.coach)) st = S.coach ? 'home' : 'entry';
+    if (S.screen === 'practice' && S.sess && S.sess.from === 'day' && st === 'day') S.sess = null;
+    if (st === 'home' && S.coach && (S.screen === 'day' || S.screen === 'practice' || S.screen === 'done')) refreshHome();
     if ((st === 'part' && !S.part) || (st === 'home' && !S.coach)) st = S.coach ? 'home' : 'entry';
     if ((st === 'admin' || st === 'mp3' || st === 'edit' || st === 'bulk') && !AD) st = 'entry';
     if (st === 'mp3' && !S.mp3) st = 'admin';
@@ -91,7 +144,7 @@
     S.screen = st; stopAll(); render();
   });
   function render() {
-    var f = { entry: vEntry, home: vHome, part: vPart, practice: vPractice, done: vDone, admin: vAdmin, mp3: vMp3, edit: vEdit, bulk: vBulk }[S.screen] || vEntry;
+    var f = { entry: vEntry, home: vHome, part: vPart, practice: vPractice, done: vDone, admin: vAdmin, mp3: vMp3, edit: vEdit, bulk: vBulk, day: vDay }[S.screen] || vEntry;
     f();
   }
 
@@ -134,11 +187,20 @@
   // ---------- 홈 ----------
   function refreshHome() { call('home', { coach: S.coach }).then(function (r) { S.home = r; if (S.screen === 'home') render(); }).catch(function () { }); }
   function vHome() {
-    var H = S.home || { parts: [], today: 0, goal: 20 }, done = H.today >= H.goal;
+    var H = S.home || { parts: [], today: 0, goal: 20 }, T = H.track || { on: false }, done = H.today >= H.goal, rv = H.review || { l: 0, k: 0 };
+    if (S.homeStale) { S.homeStale = false; refreshHome(); }
     var h = '<div class="top">' + logo(36) + '<h1>' + esc(S.coach) + ' 코치님</h1><button class="ib" id="out" aria-label="나가기">' + IC.out + '</button></div>';
-    h += '<div class="card today"><div style="flex:1"><div class="small muted">오늘 연습한 문장</div><div class="num">' + H.today + ' <small>/ ' + H.goal + '</small></div>' +
-      '<div class="bar"><i style="width:' + Math.min(100, Math.round(H.today / Math.max(1, H.goal) * 100)) + '%;background:var(--amber)"></i></div></div>' + (done ? stamp() : '') + '</div>';
-    if (done) h += '<button class="btn sec" id="cert" style="margin:-4px 0 14px">인증 문구 복사</button>';
+    if (T.on) h += trackHtml(T);
+    else {
+      h += '<div class="card today"><div style="flex:1"><div class="small muted">오늘 연습한 문장</div><div class="num">' + H.today + ' <small>/ ' + H.goal + '</small></div>' +
+        '<div class="bar"><i style="width:' + Math.min(100, Math.round(H.today / Math.max(1, H.goal) * 100)) + '%;background:var(--amber)"></i></div></div>' + (done ? stamp() : '') + '</div>';
+      if (done) h += '<button class="btn sec" id="cert" style="margin:-4px 0 14px">인증 문구 복사</button>';
+    }
+    if (rv.l || rv.k || T.on) {
+      h += '<div class="card"><div class="trk-h"><span class="trk-k">⭐ 복습함</span></div><div class="small muted" style="margin:2px 0 12px">O를 못 받은 문장이 모여요. 복습해서 O를 받으면 빠져요.</div>' +
+        '<div class="row"><button class="btn sec sm" data-rv="l"' + (rv.l ? '' : ' disabled') + '>🎧 따라 말하기 · ' + rv.l + '</button><button class="btn sec sm" data-rv="k"' + (rv.k ? '' : ' disabled') + '>📖 한글 보고 · ' + rv.k + '</button></div></div>';
+    }
+    if (T.on) h += '<div class="sect">자유 연습 · Lesson 고르기</div>';
     if (!H.parts.length) h += '<div class="card empty">아직 올라온 Lesson이 없어요.</div>';
     H.parts.forEach(function (p) {
       h += '<button class="card part" data-p="' + esc(p.key) + '"><h3>' + esc(partName(p.key)) + '</h3>' +
@@ -147,9 +209,144 @@
         '<div class="mbar"><span>한글 보고</span><div class="bar"><i style="width:' + Math.round(p.okK / Math.max(1, p.count) * 100) + '%;background:var(--amber)"></i></div><b>' + p.okK + '</b></div></button>';
     });
     app.innerHTML = h;
-    document.getElementById('out').onclick = function () { S.coach = ''; S.home = null; S.part = null; S.sess = null; go('entry'); };
-    if (done) document.getElementById('cert').onclick = copyCert;
+    document.getElementById('out').onclick = function () { S.coach = ''; S.home = null; S.part = null; S.sess = null; S.day = null; go('entry'); };
+    var ce = document.getElementById('cert'); if (ce) ce.onclick = copyCert;
     each('[data-p]', function (b) { b.onclick = function () { openPart(b.getAttribute('data-p')); }; });
+    each('[data-day]', function (b) { b.onclick = function () { openDay(+b.getAttribute('data-day')); }; });
+    each('[data-cert]', function (b) { b.onclick = function () { var n = +b.getAttribute('data-cert'); shareDayCert(T.days[n - 1]); }; });
+    each('[data-rv]', function (b) { b.onclick = function () { openReview(b.getAttribute('data-rv')); }; });
+    var cp = document.getElementById('cpr'), cn = document.getElementById('cnx');
+    function mv(k) { var y = +S.calM.slice(0, 4), m = +S.calM.slice(5, 7) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; S.calM = y + '-' + ('0' + (m + 1)).slice(-2); render(); }
+    if (cp) cp.onclick = function () { mv(-1); };
+    if (cn) cn.onclick = function () { mv(1); };
+  }
+  // ---------- 매일 트래커 (홈) ----------
+  function stepRow(label, c, n, amber) {
+    return '<div class="tstep"><span>' + label + '</span><div class="bar"><i style="width:' + Math.round(c / Math.max(1, n) * 100) + '%' + (amber ? ';background:var(--amber)' : '') + '"></i></div><b>' + c + '/' + n + '</b></div>';
+  }
+  function trackHtml(T) {
+    var st = T.stats || { streak: 0, week: { done: 0, total: 0 }, stamps: 0 }, x = T.todayN ? T.days[T.todayN - 1] : null, h = '<div class="card trk">';
+    if (T.wait) h += '<div class="trk-h"><span class="trk-k">🦉 매일 스피킹</span></div><div class="trk-big">Day 1은 ' + md(T.next || T.start) + '에 시작해요</div><div class="small muted" style="margin-top:4px">시작하면 학습일마다 50문장씩 듣고 따라 말하고, 한글 보고 말해요.</div>';
+    else if (!x) h += '<div class="trk-h"><span class="trk-k">🦉 매일 스피킹</span><span class="small muted">' + md(T.today) + '</span></div><div class="trk-big">' + (T.paused ? '진도가 잠시 멈춰 있어요' : '오늘은 쉬는 날이에요') + '</div>' +
+      '<div class="small muted" style="margin-top:4px">' + (T.next ? '다음 Day ' + T.nextN + '은 ' + md(T.next) + '에 열려요. ' : '') + '밀린 Day 보충과 복습은 언제든 할 수 있어요.</div>';
+    else if (x.st === 'empty') h += '<div class="trk-h"><span class="trk-k">🦉 Day ' + x.n + '</span><span class="small muted">' + md(x.date) + '</span></div><div class="trk-big" style="font-size:19px">오늘 연습할 Lesson이 아직 없어요</div><div class="small muted" style="margin-top:4px">관리자에게 Lesson을 올려 달라고 부탁해 주세요.</div>';
+    else if (x.st === 'before') h += '<div class="trk-h"><span class="trk-k">🦉 Day ' + x.n + '</span><span class="small muted">' + md(x.date) + '</span></div><div class="trk-big" style="font-size:19px">' + md(T.join) + '부터 함께해요</div>';
+    else {
+      var done = x.st === 'done' || x.st === 'late';
+      h += '<div class="trk-h"><span class="trk-k">🦉 오늘의 Day</span><span class="small muted">' + md(x.date) + '</span></div>' +
+        '<div class="trk-row"><div style="flex:1;min-width:0"><div class="trk-big">Day ' + x.n + '</div><div class="small muted">Lesson ' + esc(x.les) + ' · ' + halfName(x.half) + ' · ' + x.total + '문장</div></div>' + (done ? owlStamp(x.n, 84, -8) : '') + '</div>' +
+        stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기', x.k, x.total, 1) +
+        '<button class="btn' + (done ? ' sec' : '') + '" data-day="' + x.n + '" style="margin-top:14px">' + (done ? '다시 연습하기' : (x.l || x.k ? '이어서 하기' : '오늘의 Day 시작')) + '</button>' +
+        (done ? '<button class="btn sec" data-cert="' + x.n + '" style="margin-top:8px">💬 카톡 인증 문구 복사</button>' : '');
+    }
+    if (!T.wait) h += '<div class="trk-stats"><span>🔥 연속 <b>' + st.streak + '</b>일</span><span>이번 주 <b>' + st.week.done + '/' + st.week.total + '</b></span><span>도장 <b>' + st.stamps + '</b>개</span></div>';
+    h += '</div>';
+    var open = (T.days || []).filter(function (d) { return d.st === 'open'; });
+    if (open.length) {
+      h += '<div class="card"><div class="trk-h"><span class="trk-k">⏰ 밀린 Day 보충</span></div><div class="small muted" style="margin:2px 0 4px">' + T.lateDays + '일 안에 하면 늦은 도장을 받아요.</div>' +
+        open.map(function (d) {
+          return '<div class="oday"><div style="flex:1;min-width:0"><b>Day ' + d.n + '</b> <span class="small muted">' + md(d.date) + ' · Lesson ' + esc(d.les) + ' ' + (d.half + 1) + '/2</span><div class="small" style="color:var(--warn);font-weight:700">D-' + d.left + ' · 🎧 ' + d.l + '/' + d.total + ' · 📖 ' + d.k + '/' + d.total + '</div></div>' +
+            '<button class="btn sm" style="flex:none" data-day="' + d.n + '">보충하기</button></div>';
+        }).join('') + '</div>';
+    }
+    if (T.days && T.days.length) h += calHtml(T);
+    if (T.todayN && T.team && T.team.length > 1) {
+      var tx = T.days[T.todayN - 1];
+      h += '<div class="card"><div class="trk-h"><span class="trk-k">👥 오늘 우리 팀</span><span class="small muted">Day ' + T.todayN + '</span></div>' + T.team.map(function (t) {
+        return '<div class="tm"><b>' + esc(t.name) + (t.name === S.coach ? ' <span class="small muted">(나)</span>' : '') + '</b>' +
+          (t.before ? '<span class="small muted">참여 전</span>' : t.done ? (t.late ? '<span class="pill">늦은 도장</span>' : '') + owlStamp(tx.n, 34, -6) :
+            '<span class="small muted">🎧 ' + t.l + '/' + t.total + ' · 📖 ' + t.k + '/' + t.total + '</span>') + '</div>';
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+  function calHtml(T) {
+    var by = {}; T.days.forEach(function (x) { by[x.date] = x; });
+    if (!S.calM) S.calM = T.today.slice(0, 7);
+    var cm = S.calM, y = +cm.slice(0, 4), m = +cm.slice(5, 7), first = new Date(Date.UTC(y, m - 1, 1)), lead = (first.getUTCDay() + 6) % 7, nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    var h = '<div class="card"><div class="cal-h"><button class="ib sm" id="cpr" aria-label="이전 달">' + IC.back + '</button><b>🗓 ' + y + '년 ' + m + '월</b><button class="ib sm flip" id="cnx" aria-label="다음 달">' + IC.back + '</button></div><div class="cal">';
+    ['월', '화', '수', '목', '금', '토', '일'].forEach(function (w, i) { h += '<div class="cal-w' + (i > 4 ? ' we' : '') + '">' + w + '</div>'; });
+    for (var i = 0; i < lead; i++) h += '<div></div>';
+    for (var dd = 1; dd <= nd; dd++) {
+      var ds = cm + '-' + ('0' + dd).slice(-2), x = by[ds], c = 'cal-d', inner = '<span class="cal-n">' + dd + '</span>', act = false;
+      if (x) {
+        if (x.st === 'done' || x.st === 'late') { c += ' ok' + (x.st === 'late' ? ' late' : ''); inner += owlStamp(x.n, 34, ((x.n * 37) % 17) - 8); act = true; }
+        else if (x.st === 'today') { c += ' today'; inner += '<span class="cal-t">오늘</span>'; act = true; }
+        else if (x.st === 'open') { c += ' open'; inner += '<span class="cal-t">D-' + x.left + '</span>'; act = true; }
+        else if (x.st === 'miss') { c += ' miss'; inner += '<span class="cal-t">놓침</span>'; }
+        else c += ' off';
+      } else c += ds > T.today ? ' fut' : ' off';
+      h += '<button class="' + c + '"' + (act ? ' data-day="' + x.n + '" aria-label="Day ' + x.n + '"' : ' disabled') + '>' + inner + '</button>';
+    }
+    h += '</div><div class="cal-leg"><span><i style="background:var(--main-soft)"></i>도장</span><span><i style="background:var(--warn-soft)"></i>늦은 도장</span><span><i style="border:1.5px dashed var(--warn)"></i>보충 가능</span><span><i style="background:var(--bad-soft)"></i>놓침</span></div></div>';
+    return h;
+  }
+  function dayCertText(x) {
+    var T = (S.home && S.home.track) || {}, st = T.stats || { streak: 0, week: { done: 0, total: 0 } };
+    return ['✅ [실버북 마스터] ' + md(x.date) + ' Day ' + x.n + ' 인증' + (x.late ? ' (늦은 인증)' : ''),
+      '👤 ' + S.coach + ' · 🦉 Lesson ' + x.les + ' (' + (x.half + 1) + '/2) ' + x.total + '문장',
+      '🎧 따라 말하기 ' + x.l + ' · 📖 한글 보고 ' + x.k + (x.okK != null ? ' (O ' + x.okK + ')' : ''),
+      '🔥 ' + st.streak + '일 연속 · 이번 주 ' + st.week.done + '/' + st.week.total, '#실버북마스터'].join('\n');
+  }
+  function shareDayCert(x) {
+    var T = (S.home && S.home.track) || {};
+    copyText(dayCertText(x), '복사했어요. 단톡방에 붙여 넣어 주세요.');
+    if (T.kakao && /^https?:\/\//.test(T.kakao)) { try { window.open(T.kakao, '_blank'); } catch (e) { } }
+  }
+  // ---------- Day 화면 ----------
+  function openDay(n) {
+    call('trackDay', { coach: S.coach, n: n }).then(function (d) { S.day = d; go('day'); }).catch(function (e) { toast(e.message, 4000); });
+  }
+  function dayCount(D, mode) { var m = {}; (D.rec[mode] || []).forEach(function (id) { m[id] = 1; }); return D.sentences.filter(function (s) { return m[s.id]; }).length; }
+  function dayX(D) {
+    var x = { n: D.n, date: D.date, les: D.les, half: D.half, total: D.sentences.length, l: dayCount(D, 'l'), k: dayCount(D, 'k'), late: D.late };
+    x.okK = D.sentences.filter(function (s) { return M(s, 'k').last === 'O'; }).length;
+    return x;
+  }
+  function vDay() {
+    var D = S.day, n = D.sentences.length, l = dayCount(D, 'l'), k = dayCount(D, 'k'), done = !!D.done;
+    var pill = { today: '오늘', open: '보충 D-' + D.left, miss: '놓침 · 연습은 되지만 도장은 안 찍혀요', late: '늦은 도장', done: '완료', before: '참여 전' }[D.st] || '';
+    var h = '<div class="top"><button class="ib" id="bk" aria-label="뒤로">' + IC.back + '</button><h1>Day ' + D.n + '</h1></div>';
+    h += '<div class="card"><div class="trk-row"><div style="flex:1;min-width:0"><div class="small muted">' + md(D.date) + (pill ? ' · <b class="dpill ' + D.st + '">' + pill + '</b>' : '') + '</div>' +
+      '<div class="trk-big">Lesson ' + esc(D.les) + '</div><div class="small muted">' + halfName(D.half) + ' · ' + n + '문장</div></div>' +
+      (done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 96, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
+      (done ? '<button class="btn sec" id="dcert" style="margin-top:12px">💬 카톡 인증 문구 복사</button>' : '<div class="small muted" style="margin-top:10px">① ②를 모두 한 번씩 다 말하면 부엉이 도장을 받아요. 결과(O·△·X)는 상관없어요.</div>') + '</div>';
+    h += stepCard(1, 'l', l, n) + stepCard(2, 'k', k, n);
+    app.innerHTML = h;
+    document.getElementById('bk').onclick = function () { history.back(); };
+    var dc = document.getElementById('dcert'); if (dc) dc.onclick = function () { shareDayCert(dayX(D)); };
+    each('[data-sm]', function (b) { b.onclick = function () { startDay(b.getAttribute('data-sm')); }; });
+  }
+  function stepCard(i, mode, c, n) {
+    var g = S.day.grade || {}, auto = mode === 'l' ? g.l : g.k;
+    var note = mode === 'l' ? '원어민 소리를 듣고 따라 말해요. ' + (auto ? '말하면 자동으로 채점해요.' : '내 소리를 원어민과 비교해 보고 스스로 채점해요.') : '한글 뜻을 보고 영어로 말해요. ' + (auto ? '말하면 자동으로 채점해요.' : '정답을 보고 스스로 채점해요.');
+    return '<div class="card step"><div class="trk-row"><span class="stepno">' + i + '</span><div style="flex:1;min-width:0"><b>' + (mode === 'l' ? '🎧 듣고 따라 말하기' : '📖 한글 보고 말하기') + '</b><div class="small muted">' + note + '</div></div><b class="stepc">' + c + '/' + n + '</b></div>' +
+      '<div class="bar" style="margin:12px 0 12px"><i style="width:' + Math.round(c / Math.max(1, n) * 100) + '%' + (mode === 'k' ? ';background:var(--amber)' : '') + '"></i></div>' +
+      '<button class="btn' + (c >= n ? ' sec' : '') + '" data-sm="' + mode + '">' + (c >= n ? '다시 연습하기' : c ? '이어서 하기 · ' + (n - c) + '문장 남음' : '시작하기') + '</button></div>';
+  }
+  function startDay(mode) {
+    var D = S.day, m = {}; (D.rec[mode] || []).forEach(function (id) { m[id] = 1; });
+    var items = D.sentences.filter(function (s) { return !m[s.id]; });
+    if (!items.length) items = D.sentences.slice();
+    if (mode === 'k') items = shuffle(items.slice()); // 한글 보고 말하기는 순서를 섞어 외운 순서에 기대지 않게 해요
+    start(items, 'Day ' + D.n + ' · ' + modeName(mode), { mode: mode, day: D.n, ctx: D, from: 'day' });
+  }
+  // 그 Day 문장을 말하면 바로 표시하고, 다 말하면 도장을 찍어요 (서버에도 같이 저장돼요)
+  function dayMark(id, mode) {
+    var D = S.day; D.rec[mode] = D.rec[mode] || [];
+    if (D.rec[mode].indexOf(id) < 0) D.rec[mode].push(id);
+    if (!D.done && D.open && dayCount(D, 'l') >= D.sentences.length && dayCount(D, 'k') >= D.sentences.length) {
+      D.done = (S.home && S.home.track && S.home.track.today) || '1'; D.late = D.st === 'open'; D.st = D.late ? 'late' : 'done';
+      S.homeStale = true;
+      setTimeout(function () { stampAnim(D.n, D.late); }, 250);
+    }
+  }
+  function openReview(mode) {
+    call('review', { coach: S.coach }).then(function (d) {
+      var items = d.sentences.filter(function (s) { return isWrong(s, mode); });
+      if (!items.length) return toast('복습할 문장이 없어요.');
+      start(shuffle(items).slice(0, 20), '⭐ 복습 · ' + modeName(mode), { mode: mode, ctx: d, from: 'review' });
+    }).catch(function (e) { toast(e.message, 4000); });
   }
   function certText() { var H = S.home || {}; return '[실버북 마스터] ' + S.coach + ' · ' + todayStr() + ' 오늘 ' + H.today + '문장 연습 완료 ✅ (목표 ' + H.goal + '문장)'; }
   function copyText(t, okMsg) {
@@ -196,12 +393,16 @@
     document.getElementById('rv').onclick = function () { start(wrong.slice(0, 50), '다시 볼 문장'); };
     each('[data-x]', function (b) { b.onclick = function () { var k = gs[+b.getAttribute('data-x')]; start(by[k].slice(), groupName(k)); }; });
   }
-  function start(items, title) {
+  function start(items, title, o) {
+    o = o || {};
     if (!items.length) return toast('연습할 문장이 없어요.');
-    S.sess = { items: items, i: 0, res: [], title: title, mode: S.mode, st: null };
+    S.sess = { items: items, i: 0, res: [], title: title, mode: o.mode || S.mode, st: null, day: o.day || 0, ctx: o.ctx || S.part, from: o.from || 'part' };
     newItem(); go('practice');
   }
-  function newItem() { S.sess.st = { mode: 'ask', hint: 0, tries: 0, j: null, show: false, played: false }; }
+  function newItem() {
+    var old = S.sess.st; if (old && old.mine && old.mine.url) { try { URL.revokeObjectURL(old.mine.url); } catch (e) { } }
+    S.sess.st = { mode: 'ask', hint: 0, tries: 0, j: null, show: false, played: false };
+  }
 
   // ---------- 음성 듣기 ----------
   var audioCache = {}, urlOf = {}, AUD = null, playing = null;
@@ -257,9 +458,20 @@
     if (!KAKAO) return '';
     return '<div class="kbar">카카오톡 안에서는 녹음이 안 될 수 있어요.<a href="kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href) + '">다른 브라우저로 열기</a></div>';
   }
-  function sttOn() { return HAS_MIC && S.part && S.part.stt && S.part.stt.on; }
+  function ctxOf() { return (S.sess && S.sess.ctx) || S.part || {}; }
+  // 자동 채점: 음성 인식이 켜져 있고, 그 학습 방식에 자동 채점이 켜져 있을 때
+  function sttOn(mode) {
+    var c = ctxOf(), g = c.grade || { l: true, k: true };
+    mode = mode || (S.sess && S.sess.mode) || 'l';
+    return HAS_MIC && !!c.stt && !!c.stt.on && g[mode] !== false;
+  }
+  function sttWhy() {
+    var c = ctxOf(), r = c.stt && c.stt.reason, g = c.grade || { l: true, k: true }, mode = (S.sess && S.sess.mode) || 'l';
+    if (g[mode] === false) return '';
+    return r === 'limit' ? '이번 달 음성 인식 한도를 다 써서 스스로 채점으로 바뀌었어요.' : r === 'admin' ? '지금은 관리자가 음성 인식을 꺼 두어서 스스로 채점해요.' : r === 'nokey' ? '음성 인식 설정이 아직 안 돼서 스스로 채점해요.' : '';
+  }
   function sttOffNote() {
-    var r = S.part && S.part.stt && S.part.stt.reason;
+    var r = ctxOf().stt && ctxOf().stt.reason;
     var why = r === 'limit' ? '이번 달 음성 인식 무료 사용 시간을 다 써서 다음 달 1일에 다시 켜져요.' : r === 'admin' ? '지금은 관리자가 음성 인식을 꺼 두었어요.' : r === 'nokey' ? '음성 인식 설정이 아직 안 됐어요.' : !HAS_MIC ? '이 브라우저에서는 녹음이 안 돼요.' + (IOS ? ' (아이폰은 사파리에서 열어 주세요)' : '') : '';
     return '<div class="note">' + why + ' 소리 내어 영어로 말한 뒤 <b>정답 보기</b>로 확인하고 스스로 채점해 주세요.</div>';
   }
@@ -466,6 +678,157 @@
     return String(code || '음성 인식이 잘 안 됐어요.') + ' ‘정답 보기’로 스스로 채점할 수 있어요.';
   }
 
+  // ---------- 내 소리 비교 (휴대폰 안에서만 처리 · 서버로 보내지 않고 비용도 없어요) ----------
+  // 말소리 부분만 남기고 앞뒤 조용한 부분을 잘라요
+  function trimVoice(x, sr) {
+    var fl = Math.round(sr * 0.02), nf = Math.floor(x.length / fl), db = [], i, j;
+    if (nf < 3) return null;
+    for (i = 0; i < nf; i++) { var e = 0; for (j = i * fl; j < (i + 1) * fl; j++) e += x[j] * x[j]; db.push(10 * Math.log10(e / fl + 1e-12)); }
+    var so = db.slice().sort(function (a, b) { return a - b; }), noise = so[Math.floor(nf * 0.1)], peak = so[nf - 1];
+    if (peak < -62) return null;
+    var thr = Math.max(noise + 12, -55, peak - 38), first = -1, last = -1;
+    for (i = 0; i < nf; i++) if (db[i] > thr) { if (first < 0) first = i; last = i; }
+    if (first < 0) return null;
+    var a = Math.max(0, (first - 6) * fl), b = Math.min(x.length, (last + 10) * fl);
+    return { x: x.subarray(a, b), sr: sr, dur: (last - first + 1) * 0.02 };
+  }
+  function wavUrl(x, sr) {
+    var n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), i, pk = 0;
+    function w(o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) pk = Math.max(pk, Math.abs(x[i]));
+    var g = pk > 0 ? Math.min(8, 0.9 / pk) : 1; // 작게 녹음돼도 잘 들리게 키워요
+    for (i = 0; i < n; i++) { var q = Math.max(-1, Math.min(1, x[i] * g)); v.setInt16(44 + i * 2, q < 0 ? q * 0x8000 : q * 0x7FFF, true); }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  // 녹음기 파일을 먼저 쓰고, 안 되면 예비 녹음(실시간 소리)을 써요
+  function mineOf(R) {
+    function live() {
+      if (!R.chunks || !R.chunks.length) return null;
+      var n = 0; R.chunks.forEach(function (c) { n += c.length; });
+      var all = new Float32Array(n), o = 0; R.chunks.forEach(function (c) { all.set(c, o); o += c.length; });
+      return trimVoice(R.sr === 16000 ? all : resample16(all, R.sr), 16000);
+    }
+    var p = R.blob ? decodeBlob(R.blob).then(function (d) { return trimVoice(d.sr === 16000 ? d.data : resample16(d.data, d.sr), 16000); }, function () { return null; }) : Promise.resolve(null);
+    return p.then(function (t) {
+      t = t || live();
+      if (!t) throw ((R.chunks && R.chunks.length) || R.blob ? 'no-speech' : 'silent');
+      t.url = wavUrl(t.x, t.sr);
+      return t;
+    });
+  }
+  var natCache = {};
+  function nativeOf(s) {
+    if (!s.file) return Promise.resolve(null);
+    if (natCache[s.file]) return natCache[s.file];
+    var p = getAudio(s.file).then(function (url) { return fetch(url).then(function (r) { return r.blob(); }); }).then(decodeBlob).then(function (d) {
+      return trimVoice(d.sr === 16000 ? d.data : resample16(d.data, d.sr), 16000);
+    });
+    p.catch(function () { delete natCache[s.file]; });
+    natCache[s.file] = p; return p;
+  }
+  // 소리 높낮이(억양) 읽기: 8kHz로 줄여서 10ms마다 YIN 방식으로 높이를 찾아요
+  function pitchOf(t) {
+    if (t.pitch) return t.pitch;
+    var x = t.x, n2 = Math.floor(x.length / 2), y = new Float32Array(n2), i, j, tau;
+    for (i = 0; i < n2; i++) y[i] = (x[2 * i] + x[2 * i + 1]) / 2;
+    var W = 320, H = 80, minL = 20, maxL = 115, out = [], es = [], d = new Float32Array(maxL + 1);
+    for (i = 0; i + W + maxL <= n2; i += H) { var e = 0; for (j = 0; j < W; j++) e += y[i + j] * y[i + j]; es.push(10 * Math.log10(e / W + 1e-12)); }
+    var so = es.slice().sort(function (a, b) { return a - b; }), thr = so.length ? so[Math.floor(so.length * 0.9)] - 25 : 0;
+    for (var f = 0, i0 = 0; f < es.length; f++, i0 += H) {
+      if (es[f] < thr) { out.push(0); continue; }
+      var sum = 0, best = -1;
+      for (tau = 1; tau <= maxL; tau++) {
+        var s2 = 0; for (j = 0; j < W; j++) { var v = y[i0 + j] - y[i0 + j + tau]; s2 += v * v; }
+        sum += s2; d[tau] = sum > 0 ? s2 * tau / sum : 1;
+      }
+      for (tau = minL; tau <= maxL; tau++) if (d[tau] < 0.18) { while (tau < maxL && d[tau + 1] < d[tau]) tau++; best = tau; break; }
+      if (best < 0) { var mn = 1, mt = -1; for (tau = minL; tau <= maxL; tau++) if (d[tau] < mn) { mn = d[tau]; mt = tau; } if (mn < 0.35) best = mt; }
+      if (best < 0) { out.push(0); continue; }
+      var t0 = best;
+      if (best > minL && best < maxL) { var a1 = d[best - 1], b1 = d[best], c1 = d[best + 1], den = a1 - 2 * b1 + c1; if (Math.abs(den) > 1e-9) t0 = best + 0.5 * (a1 - c1) / den; }
+      out.push(8000 / t0);
+    }
+    var vs = out.filter(Boolean).sort(function (a, b) { return a - b; }), med = vs.length ? vs[Math.floor(vs.length / 2)] : 0;
+    var fx = out.map(function (q) { if (!q || !med) return 0; if (q > med * 1.8) q /= 2; else if (q < med * 0.55) q *= 2; return q; });
+    var sm = fx.map(function (q, k) { if (!q) return 0; var w2 = []; for (var z = k - 2; z <= k + 2; z++) if (fx[z]) w2.push(fx[z]); w2.sort(function (a, b) { return a - b; }); return w2[Math.floor(w2.length / 2)]; });
+    // 아주 짧게 튄 소리(3칸 미만)는 빼요
+    for (i = 0; i < sm.length; i++) if (sm[i]) { j = i; while (j < sm.length && sm[j]) j++; if (j - i < 3) for (var q2 = i; q2 < j; q2++) sm[q2] = 0; i = j; }
+    t.pitch = sm;
+    return sm;
+  }
+  // 목소리 높이는 사람마다 달라서, 각자의 가운데 높이를 0으로 맞추고 오르내림(반음)만 비교해요
+  function contourPts(f) {
+    var first = -1, last = -1, i;
+    for (i = 0; i < f.length; i++) if (f[i]) { if (first < 0) first = i; last = i; }
+    if (first < 0 || last - first < 5) return null;
+    var vs = f.filter(Boolean).sort(function (a, b) { return a - b; }), med = vs[Math.floor(vs.length / 2)], pts = [];
+    for (i = first; i <= last; i++) pts.push(f[i] ? { u: (i - first) / (last - first), y: Math.max(-9, Math.min(9, 12 * Math.log(f[i] / med) / Math.LN2)) } : null);
+    return pts;
+  }
+  function pathOf(pts, W, H) {
+    var dd = '', pen = false;
+    pts.forEach(function (p) { if (!p) { pen = false; return; } dd += (pen ? 'L' : 'M') + (8 + p.u * (W - 16)).toFixed(1) + ' ' + (H / 2 - p.y / 9 * (H / 2 - 8)).toFixed(1); pen = true; });
+    return dd;
+  }
+  function speedHtml(nat, mine) {
+    if (!nat || !mine) return '';
+    var a = nat.dur, b = mine.dur, mx = Math.max(a, b), r = b / Math.max(0.1, a);
+    var msg = r > 1.25 ? '원어민보다 조금 느려요 (' + r.toFixed(1) + '배)' : r < 0.8 ? '원어민보다 조금 빨라요' : '속도가 원어민과 비슷해요 👍';
+    return '<div class="spd"><div class="small" style="font-weight:800;margin-bottom:2px">⏱ 속도</div>' +
+      '<div class="sp"><span>원어민</span><div class="spb"><i style="width:' + Math.round(a / mx * 100) + '%"></i></div><b>' + a.toFixed(1) + '초</b></div>' +
+      '<div class="sp me"><span>나</span><div class="spb"><i style="width:' + Math.round(b / mx * 100) + '%"></i></div><b>' + b.toFixed(1) + '초</b></div>' +
+      '<div class="small" style="margin-top:6px;font-weight:700">' + msg + '</div></div>';
+  }
+  function pitchHtml(nat, mine) {
+    var W = 320, H = 120, a = nat ? contourPts(pitchOf(nat)) : null, b = mine ? contourPts(pitchOf(mine)) : null;
+    var h = '<div class="small" style="font-weight:800;margin-top:14px">〰 억양 (소리 높낮이)</div>';
+    if (!a && !b) return h + '<div class="small muted" style="margin-top:4px">억양을 읽지 못했어요. 조용한 곳에서 또박또박 말해 보세요.</div>';
+    return h + '<svg class="pg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="원어민과 내 억양 그래프"><line x1="8" x2="' + (W - 8) + '" y1="' + H / 2 + '" y2="' + H / 2 + '" class="pg0"/>' +
+      (a ? '<path d="' + pathOf(a, W, H) + '" class="pgn"/>' : '') + (b ? '<path d="' + pathOf(b, W, H) + '" class="pgm"/>' : '') + '</svg>' +
+      '<div class="pgl"><span><i class="dn"></i>원어민</span><span><i class="dm"></i>나</span><span class="muted">' + (b ? '오르내리는 모양이 비슷할수록 좋아요 · 참고용이에요' : '내 억양은 읽지 못했어요') + '</span></div>';
+  }
+  function cmpHtml(st) {
+    if (!st.mine) return '';
+    return '<div class="cmp"><div class="cmp-t">🎙️ 내 소리 비교</div><div class="subbtns" style="margin-top:8px"><button id="pNat">' + IC.play + '원어민</button><button id="pMine">' + IC.play + '내 소리</button><button id="pAlt">' + IC.ear + '번갈아</button></div>' +
+      '<div id="cmpA" class="cmpa"><div class="small muted">비교하는 중…</div></div></div>';
+  }
+  function bindCmp(s, st) {
+    if (!st.mine || !document.getElementById('cmpA')) return;
+    var bn = document.getElementById('pNat'), bm = document.getElementById('pMine'), ba = document.getElementById('pAlt');
+    if (bn) bn.onclick = function () { playSentence(s, 1, bn); };
+    if (bm) bm.onclick = function () { playSeq([st.mine.url], bm); };
+    if (ba) ba.onclick = function () {
+      var u = s.file && urlOf[s.file];
+      if (u) return playSeq([u, st.mine.url], ba);
+      getAudio(s.file).then(function (u2) { playSeq(u2 ? [u2, st.mine.url] : [st.mine.url], ba); }).catch(function () { playSeq([st.mine.url], ba); });
+    };
+    var mine = st.mine;
+    nativeOf(s).catch(function () { return null; }).then(function (nat) {
+      var box = document.getElementById('cmpA');
+      if (!box || curS() !== s || st.mine !== mine) return;
+      try { box.innerHTML = speedHtml(nat, mine) + pitchHtml(nat, mine); } catch (e) { box.innerHTML = '<div class="small muted">비교하지 못했어요.</div>'; }
+    });
+  }
+  // 소리를 차례로 들려줘요 (원어민 → 내 소리)
+  function playSeq(urls, btn) {
+    stopListen(true);
+    if (btn && btn.classList.contains('playing')) { stopPlay(); return; }
+    stopPlay();
+    if (btn) { btn.classList.add('playing'); playing = btn; }
+    var i = 0, a = audioEl();
+    (function nx() {
+      if (playing !== btn) return;
+      if (i >= urls.length) { if (btn) btn.classList.remove('playing'); playing = null; return; }
+      var u = urls[i++];
+      a.src = u; a.setAttribute('data-src', u); a.playbackRate = 1; a.defaultPlaybackRate = 1;
+      try { a.currentTime = 0; } catch (e) { }
+      a.onended = function () { setTimeout(nx, 300); };
+      var p = a.play(); if (p && p.catch) p.catch(function () { if (btn) btn.classList.remove('playing'); playing = null; toast('소리를 재생하지 못했어요. 한 번 더 눌러 주세요.'); });
+    })();
+  }
+
   // ---------- 채점 ----------
   var NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   var CONTR = { "can't": 'can not', cannot: 'can not', "won't": 'will not', "shan't": 'shall not', "let's": 'let us', gonna: 'going to', wanna: 'want to', gotta: 'got to', "ain't": 'is not', "y'all": 'you all' };
@@ -525,10 +888,10 @@
     return w.map(function (x, i) { return i < lv - 1 ? esc(x) : '<span class="bl" style="min-width:' + Math.max(18, x.replace(/[^A-Za-z']/g, '').length * 9) + 'px"></span>'; }).join(' ');
   }
   function vPractice() {
-    var Q = S.sess, s = curS(), st = Q.st, n = Q.items.length, L = Q.mode === 'l';
+    var Q = S.sess, s = curS(), st = Q.st, n = Q.items.length, L = Q.mode === 'l', auto = sttOn(Q.mode);
     var h = '<div class="top"><button class="ib" id="bk" aria-label="그만하기">' + IC.close + '</button><div class="pbar"><i style="width:' + Math.round(Q.i / n * 100) + '%"></i></div><span class="small muted" style="flex:none;font-weight:700">' + (Q.i + 1) + ' / ' + n + '</span></div>';
     h += kakaoBar();
-    h += '<div class="card"><div class="tags" style="margin-top:0"><span class="tag">' + esc(groupName(s.g)) + '</span><span class="tag soft">' + (L ? '듣고 따라 말하기' : '한글 보고 말하기') + '</span>' + (isWrong(s, Q.mode) ? '<span class="pill bad" style="height:22px">다시 볼 문장</span>' : '') + '</div>';
+    h += '<div class="card"><div class="tags" style="margin-top:0"><span class="tag">' + esc(groupName(s.g)) + '</span><span class="tag soft">' + (L ? '듣고 따라 말하기' : '한글 보고 말하기') + '</span>' + (Q.day ? '<span class="tag soft">Day ' + Q.day + '</span>' : '') + (isWrong(s, Q.mode) ? '<span class="pill bad" style="height:22px">다시 볼 문장</span>' : '') + '</div>';
     if (L) {
       h += '<div class="listen"><button class="big" id="lp" aria-label="원어민 듣기">' + IC.ear + '</button><div style="flex:1;min-width:0"><div class="lt">잘 듣고 따라 말해 보세요</div><div class="small muted">큰 버튼을 누르면 다시 들어요</div></div><button class="chip" id="lslow">' + IC.slow + '천천히</button></div>';
       if (st.show && st.mode !== 'result' && st.mode !== 'peek') h += '<div class="en" style="margin-top:12px">' + esc(s.en) + '</div><div class="said">' + esc(s.ko) + '</div>';
@@ -536,9 +899,11 @@
       h += '<div class="ko">' + esc(s.ko || '(한글 뜻이 아직 없어요)') + '</div><div class="hintline" id="hl">' + hintHtml(s, st.hint) + '</div>';
     }
     if (st.mode === 'ask' || st.mode === 'listen' || st.mode === 'busy') {
-      if (sttOn()) {
+      if (HAS_MIC) {
+        var idle = auto ? (L ? '듣고 나서 버튼을 누르고 따라 말해 보세요' : '버튼을 누르고 영어로 말해 보세요') : (L ? '듣고 나서 🎤를 누르고 따라 말해 보세요. 내 소리를 원어민과 비교해 볼 수 있어요' : '🎤를 누르고 영어로 말한 뒤 정답과 비교해 보세요');
         h += '<div class="micwrap"><button class="mic' + (st.mode === 'listen' ? ' rec' : '') + '" id="mic" aria-label="말하기"' + (st.mode === 'busy' ? ' disabled' : '') + '><span class="lvl" id="lvl"></span>' + (st.mode === 'listen' ? IC.stop : (st.mode === 'busy' ? '<span class="spin"></span>' : IC.mic)) + '</button>' +
-          '<div class="live" id="live">' + (st.mode === 'listen' ? '듣고 있어요… 다 말하면 저절로 멈춰요' : st.mode === 'busy' ? '내가 말한 문장을 글자로 바꾸는 중…' : (st.msg ? esc(st.msg) : (L ? '듣고 나서 버튼을 누르고 따라 말해 보세요' : '버튼을 누르고 영어로 말해 보세요'))) + '</div></div>';
+          '<div class="live" id="live">' + (st.mode === 'listen' ? '듣고 있어요… 다 말하면 저절로 멈춰요' : st.mode === 'busy' ? (auto ? '내가 말한 문장을 글자로 바꾸는 중…' : '내 소리를 준비하는 중…') : (st.msg ? esc(st.msg) : idle)) + '</div></div>';
+        if (!auto && sttWhy() && st.mode === 'ask') h += '<div class="small muted center" style="margin-top:6px">' + sttWhy() + '</div>';
       } else {
         h += sttOffNote();
       }
@@ -549,19 +914,19 @@
         '<div class="en">' + markWords(j.A, j.L.a, 'miss') + '</div>' + (L && s.ko ? '<div class="alt">' + esc(s.ko) + '</div>' : '') +
         '<div class="said">내가 말한 문장: ' + markWords(j.B, j.L.b, 'ex') + '</div>' + altLine(s, j.ans) +
         '<div class="subbtns"><button id="pl">' + IC.play + '원어민 듣기</button><button id="sl">' + IC.slow + '천천히</button></div>' +
-        (st.practiceOnly ? '<button class="btn sec" id="again" style="margin-top:14px">' + IC.mic + '다시 말하기</button><div class="small muted" style="margin:14px 2px 8px">정답을 먼저 봤어요. 처음 말했을 때 맞혔나요?</div><div class="nav"><button class="btn bad" id="selfX">틀렸어요</button><button class="btn" id="selfO">맞혔어요</button></div>'
+        (st.mine ? '<button class="btn sec" id="cmpT" style="margin-top:10px">🎙️ 내 소리 비교 ' + (st.cmpOpen ? '접기' : '보기') + '</button>' + (st.cmpOpen ? cmpHtml(st) : '') : '') +
+        (st.practiceOnly ? '<button class="btn sec" id="again" style="margin-top:14px">' + IC.mic + '다시 말하기</button><div class="small muted" style="margin:14px 2px 8px">정답을 먼저 봤어요. 처음 말했을 때 맞혔나요?</div>' + selfBtns()
           : '<div class="nav"><button class="btn sec" id="again">' + IC.mic + '다시 말하기</button><button class="btn" id="nx">' + (Q.i + 1 < n ? '다음' : '결과 보기') + '</button></div>') + '</div>';
-    } else { // peek: 정답 보고 스스로 채점
-      h += '</div><div class="card"><div class="small muted" style="margin-bottom:4px">정답</div><div class="en">' + esc(s.en) + '</div>' + (L && s.ko ? '<div class="alt">' + esc(s.ko) + '</div>' : '') + altLine(s, s.en) +
-        '<div class="subbtns"><button id="pl">' + IC.play + '원어민 듣기</button><button id="sl">' + IC.slow + '천천히</button></div>' +
-        '<div class="small muted" style="margin:14px 2px 8px">말한 문장이 정답과 같았나요?</div>' +
-        '<div class="nav"><button class="btn bad" id="selfX">틀렸어요</button><button class="btn" id="selfO">맞혔어요</button></div>' +
-        (sttOn() ? '<button class="btn sec" id="again" style="margin-top:8px">' + IC.mic + '정답 보고 따라 말해 보기</button>' : '') + '</div>';
+    } else { // 스스로 채점: 정답 보기, 또는 녹음한 내 소리와 비교한 뒤
+      h += '</div><div class="card"><div class="small muted" style="margin-bottom:4px">정답</div><div class="en">' + esc(s.en) + '</div>' + (s.ko ? '<div class="alt">' + esc(s.ko) + '</div>' : '') + altLine(s, s.en);
+      h += st.mine ? cmpHtml(st) : '<div class="subbtns"><button id="pl">' + IC.play + '원어민 듣기</button><button id="sl">' + IC.slow + '천천히</button></div>';
+      h += '<div class="small muted" style="margin:14px 2px 8px">' + (L ? '원어민처럼 따라 말했나요?' : '말한 문장이 정답과 같았나요?') + '</div>' + selfBtns() +
+        (HAS_MIC ? '<button class="btn sec" id="again" style="margin-top:8px">' + IC.mic + (st.mine ? '다시 말하기' : (auto ? '정답 보고 따라 말해 보기' : '말해 보고 비교하기')) + '</button>' : '') + '</div>';
     }
     app.innerHTML = h;
     document.getElementById('bk').onclick = function () { if (Q.res.length) finish(); else history.back(); };
     var mic = document.getElementById('mic');
-    if (mic) mic.onclick = function () { if (st.mode === 'listen') stopListen(false); else if (st.mode !== 'busy') doListen(); };
+    if (mic) mic.onclick = function () { if (st.mode === 'listen') stopListen(false); else if (st.mode !== 'busy') { if (sttOn(Q.mode)) doListen(); else doRecSelf(); } };
     var hb = document.getElementById('hint');
     if (hb) hb.onclick = function () { st.hint = Math.min(st.hint + 1, s.en.split(/\s+/).length); document.getElementById('hl').innerHTML = hintHtml(s, st.hint); };
     var sw = document.getElementById('show');
@@ -575,16 +940,47 @@
     if (pl) pl.onclick = function () { playSentence(s, 1, pl); };
     if (sl) sl.onclick = function () { playSentence(s, 0.75, sl); };
     var ag = document.getElementById('again');
-    if (ag) ag.onclick = function () { if (st.mode === 'peek') st.practiceOnly = true; st.mode = 'ask'; st.msg = ''; doListen(); };
+    if (ag) ag.onclick = function () {
+      if (sttOn(Q.mode)) { if (st.mode === 'peek') st.practiceOnly = true; st.mode = 'ask'; st.msg = ''; doListen(); }
+      else { st.mode = 'ask'; st.msg = ''; doRecSelf(); }
+    };
     var nx = document.getElementById('nx');
     if (nx) nx.onclick = next;
-    var so = document.getElementById('selfO'), sx = document.getElementById('selfX');
-    if (so) so.onclick = function () { record(s, 'O', '', null, 'self'); next(); };
-    if (sx) sx.onclick = function () { record(s, 'X', '', null, 'self'); next(); };
+    each('[data-sv]', function (b) { b.onclick = function () { record(s, b.getAttribute('data-sv'), '', null, 'self'); next(); }; });
+    var ct = document.getElementById('cmpT');
+    if (ct) ct.onclick = function () { st.cmpOpen = !st.cmpOpen; render(); };
+    bindCmp(s, st);
     // 듣고 따라 말하기는 문장이 나오면 원어민 소리를 한 번 들려줘요
     if (L && lp && st.mode === 'ask' && !st.played) { st.played = true; playSentence(s, 1, lp, true); }
     else getAudio(s.file).catch(function () { }); // 미리 받아 두기
     var nxt = Q.items[Q.i + 1]; if (nxt) setTimeout(function () { getAudio(nxt.file).catch(function () { }); }, 800);
+  }
+  function selfBtns() {
+    return '<div class="nav three"><button class="btn bad" data-sv="X">✕ 아쉬워요</button><button class="btn amber" data-sv="T">△ 비슷해요</button><button class="btn" data-sv="O">○ 잘했어요</button></div>';
+  }
+  // 자동 채점을 쓰지 않을 때: 녹음 → 내 소리 준비 → 비교하고 스스로 채점
+  function doRecSelf() {
+    var Q = S.sess, st = Q.st, s = curS();
+    stopPlay();
+    st.mode = 'listen'; st.msg = ''; render();
+    var lvl = document.getElementById('lvl');
+    lastDiag = '';
+    recordOnce(function (v) { if (lvl) lvl.style.transform = 'scale(' + (1 + v * 0.45).toFixed(3) + ')'; }, function () {
+      var lv = document.getElementById('live'); if (lv && st.mode === 'listen') lv.textContent = '다 말한 뒤 버튼을 한 번 더 눌러 주세요 (10초 뒤 저절로 멈춰요)';
+    }).then(function (R) {
+      if (S.screen !== 'practice' || curS() !== s) return;
+      st.mode = 'busy'; render();
+      return mineOf(R);
+    }).then(function (mine) {
+      if (!mine || S.screen !== 'practice' || curS() !== s) return;
+      if (st.mine && st.mine.url) { try { URL.revokeObjectURL(st.mine.url); } catch (e) { } }
+      st.mine = mine; st.mode = 'peek'; render();
+    }).catch(function (code) {
+      if (S.screen !== 'practice' || curS() !== s) return;
+      st.mode = 'ask'; st.msg = typeof code === 'string' ? srMessage(code) : srMessage((code && code.message) || 'start');
+      if (code === 'no-speech' || code === 'silent') st.msg += ' ‘정답 보기’로 녹음 없이 스스로 채점할 수도 있어요.';
+      render();
+    });
   }
   function altLine(s, used) {
     var others = answersOf(s).filter(function (a) { return a !== used; });
@@ -601,13 +997,24 @@
     }).then(function (R) {
       if (S.screen !== 'practice' || curS() !== s) return;
       st.mode = 'busy'; render();
+      mineOf(R).then(function (m) {
+        if (curS() !== s) { try { URL.revokeObjectURL(m.url); } catch (e) { } return; }
+        if (st.mine && st.mine.url) { try { URL.revokeObjectURL(st.mine.url); } catch (e) { } }
+        st.mine = m;
+        if (S.screen === 'practice' && (st.mode === 'result' || st.mode === 'peek')) render();
+      }).catch(function () { });
       return processRec(R);
     }).then(function (pcm) {
       if (!pcm || S.screen !== 'practice' || curS() !== s) return;
-      return call('recognize', { coach: S.coach, id: s.id, audio: pcm.b64, hint: hintsOf(s) }).then(function (r) {
+      var cx = ctxOf();
+      return call('recognize', { coach: S.coach, id: s.id, audio: pcm.b64, hint: hintsOf(s), mode: S.sess.mode }).then(function (r) {
         if (S.screen !== 'practice' || curS() !== s) return;
-        if (r.stt) S.part.stt = r.stt;
-        if (r.off) { st.mode = 'ask'; st.msg = ''; render(); toast(r.off === 'limit' ? '이번 달 음성 인식 사용 한도를 다 써서 스스로 채점으로 바뀌었어요.' : '음성 인식이 꺼져 있어서 스스로 채점으로 바뀌었어요.', 4000); return; }
+        if (r.stt) cx.stt = r.stt;
+        if (r.off) {
+          if (r.off === 'mode') { cx.grade = cx.grade || {}; cx.grade[S.sess.mode] = false; }
+          st.mode = 'peek'; st.msg = ''; render();
+          toast(r.off === 'limit' ? '이번 달 음성 인식 사용 한도를 다 써서 스스로 채점으로 바뀌었어요.' : '스스로 채점으로 바뀌었어요. 정답을 보고 채점해 주세요.', 4000); return;
+        }
         var cands = [r.text].concat(r.alts || []).filter(function (x) { return x && x.trim(); });
         var j = cands.length ? judge(s, cands) : null;
         if (!j) { st.mode = 'ask'; st.msg = srMessage('no-speech') + (lastDiag ? ' (' + lastDiag + ' · 인식 결과 없음)' : ''); render(); return; }
@@ -633,8 +1040,12 @@
     var m = M(s, mode);
     m.last = r; m.n = (m.n || 0) + 1; m.at = Math.round(Date.now() / 1000); if (v === 'O') m.ok = (m.ok || 0) + 1;
     var k = s.id + '|' + mode;
-    if (S.part && S.part.todayKeys && S.part.todayKeys.indexOf(k) < 0) { S.part.todayKeys.push(k); S.part.today++; if (S.home) S.home.today = Math.max(S.home.today, S.part.today); }
-    queueSave({ coach: S.coach, id: s.id, mode: mode, result: v, said: said, score: score, how: how });
+    if (Q.from === 'part' && S.part && S.part.todayKeys && S.part.todayKeys.indexOf(k) < 0) { S.part.todayKeys.push(k); S.part.today++; if (S.home) S.home.today = Math.max(S.home.today, S.part.today); }
+    if (Q.day && S.day && S.day.n === Q.day) dayMark(s.id, mode);
+    S.homeStale = true;
+    var rec0 = { coach: S.coach, id: s.id, mode: mode, result: v, said: said, score: score, how: how };
+    if (Q.day) rec0.day = Q.day;
+    queueSave(rec0);
   }
   function next() {
     var Q = S.sess;
@@ -645,6 +1056,7 @@
 
   // ---------- 결과 ----------
   function vDone() {
+    if (S.sess && S.sess.from !== 'part') return vDone2();
     var Q = S.sess, H = S.home || { today: 0, goal: 20 };
     var c = { O: 0, T: 0, X: 0 }; Q.res.forEach(function (r) { c[r.v]++; });
     var miss = Q.res.filter(function (r) { return r.v !== 'O'; }), done = H.today >= H.goal;
@@ -667,7 +1079,40 @@
     if (rd) rd.onclick = function () { S.mode = Q.mode; start(miss.map(function (r) { return r.s; }), '다시 볼 문장'); };
     document.getElementById('more').onclick = toPart;
   }
-  function toPart() { S.sess = null; if (S.part) go('part'); else go('home'); refreshHome(); }
+  function toPart() {
+    var Q = S.sess; S.sess = null;
+    if (Q && Q.from === 'day' && S.day) { go('day'); refreshHome(); return; }
+    if (Q && Q.from === 'review') { go('home'); refreshHome(); return; }
+    if (S.part) go('part'); else go('home'); refreshHome();
+  }
+  // Day 연습·복습을 마쳤을 때
+  function vDone2() {
+    var Q = S.sess, D = Q.from === 'day' ? S.day : null, c = { O: 0, T: 0, X: 0 };
+    Q.res.forEach(function (r) { c[r.v]++; });
+    var miss = Q.res.filter(function (r) { return r.v !== 'O'; });
+    var h = '<div class="top"><button class="ib" id="bk" aria-label="뒤로">' + IC.back + '</button><h1>' + esc(Q.title) + '</h1></div><div class="card">';
+    if (D) {
+      var n = D.sentences.length, l = dayCount(D, 'l'), k = dayCount(D, 'k');
+      h += '<div class="trk-row"><div style="flex:1;min-width:0"><div class="trk-big">Day ' + D.n + '</div><div class="small muted">Lesson ' + esc(D.les) + ' · ' + halfName(D.half) + '</div></div>' +
+        (D.done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 84, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
+        stepRow('🎧 듣고 따라 말하기', l, n) + stepRow('📖 한글 보고 말하기', k, n, 1);
+    }
+    h += '<div class="sum"><div><b style="color:var(--good)">' + c.O + '</b><span class="small muted">○ 정답</span></div><div><b style="color:var(--warn)">' + c.T + '</b><span class="small muted">△ 거의</span></div><div><b style="color:var(--bad)">' + c.X + '</b><span class="small muted">✕ 다시</span></div></div>';
+    if (miss.length) h += '<div class="small muted center">O를 못 받은 문장은 ⭐ 복습함에 모여요.</div>';
+    h += '</div>';
+    if (D && D.done) h += '<button class="btn sec" id="dcert" style="margin-bottom:10px">💬 카톡 인증 문구 복사</button>';
+    var nextMode = D ? (Q.mode === 'l' && dayCount(D, 'k') < D.sentences.length ? 'k' : (Q.mode === 'k' && dayCount(D, 'l') < D.sentences.length ? 'l' : '')) : '';
+    if (nextMode) h += '<button class="btn" id="nm" style="margin-bottom:10px">' + (nextMode === 'k' ? '② 📖 한글 보고 말하기 시작' : '① 🎧 듣고 따라 말하기 하기') + '</button>';
+    if (miss.length) h += '<button class="btn sec" id="redo" style="margin-bottom:10px">틀린 문장 다시 연습 · ' + miss.length + '문장</button>';
+    h += '<button class="btn ' + (nextMode || miss.length ? 'sec' : '') + '" id="more">' + (D ? 'Day 화면으로' : '홈으로') + '</button>';
+    app.innerHTML = h;
+    document.getElementById('bk').onclick = toPart;
+    document.getElementById('more').onclick = toPart;
+    var dc = document.getElementById('dcert'); if (dc) dc.onclick = function () { shareDayCert(dayX(D)); };
+    var nm = document.getElementById('nm'); if (nm) nm.onclick = function () { S.sess = null; startDay(nextMode); };
+    var rd = document.getElementById('redo');
+    if (rd) rd.onclick = function () { start(miss.map(function (r) { return r.s; }), '다시 볼 문장', { mode: Q.mode, day: Q.day, ctx: Q.ctx, from: Q.from }); };
+  }
 
   // ---------- 관리자 ----------
   function adminGate() {
@@ -730,7 +1175,7 @@
     if (!AD) return adminLoad(render);
     if (S.adStale) { S.adStale = false; adminLoad(); }
     var h = '<div class="top">' + logo(36) + '<h1>관리자</h1><button class="ib" id="out" aria-label="나가기">' + IC.out + '</button></div>';
-    h += '<div class="tabs">' + [['sen', '문장'], ['tts', '음성·설정'], ['use', '사용량'], ['coach', '코치']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="tabs">' + [['sen', '문장'], ['track', '트래커'], ['tts', '음성·설정'], ['use', '사용량'], ['coach', '코치']].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var st = AD.settings || {};
     if (S.tab === 'sen') {
       h += '<div class="card"><b>mp3로 Lesson 만들기</b><div class="small muted" style="margin:4px 0 10px">교재 mp3를 올리면 문장별로 자르고, 영어를 받아쓰고, 한글 뜻 초안을 채워요. 원어민 음성은 mp3 소리를 그대로 써요. PC에서 하는 걸 추천해요.</div>' +
@@ -798,13 +1243,21 @@
           '<button class="btn" id="saveCost" style="margin-top:14px">기준 저장</button>' +
           '<p class="small muted" style="margin:10px 0 0">구글 무료 분량은 결제 계정 전체 기준이에요. 소리블록 마스터도 같은 결제 계정을 쓰면 무료 60분을 두 앱이 나눠 쓰니, 그만큼 ‘무료’ 값을 줄여 두면 비용이 더 정확해요.</p></div>';
       }
+    } else if (S.tab === 'track') {
+      if (!S.trk) { h += '<div class="card empty">트래커를 불러오는 중…</div>'; loadTrk(); }
+      else h += trackAdminHtml(S.trk);
     } else {
-      h += '<div class="card"><b>코치 추가</b><div class="row" style="margin-top:10px"><input id="cn" placeholder="이름"><button class="btn sm" id="addC" style="flex:none">추가</button></div></div>';
-      h += '<div class="card" style="padding:6px 16px">' + (AD.coaches.length ? AD.coaches.map(function (c) { return '<div class="sl"><span class="tx">' + esc(c) + '</span><button class="btn sm sec" style="flex:none" data-rc="' + esc(c) + '">삭제</button></div>'; }).join('') : '<div class="empty">등록된 코치가 없어요.</div>') + '</div>';
+      var cj = AD.coachJoin || {};
+      h += '<div class="card"><b>코치 추가</b><div class="row" style="margin-top:10px"><input id="cn" placeholder="이름"><button class="btn sm" id="addC" style="flex:none">추가</button></div>' +
+        '<div class="small muted" style="margin-top:8px">참여일은 추가한 날로 정해져요. 트래커에서 참여일 전 Day는 ‘참여 전’으로 보여요.</div></div>';
+      h += '<div class="card" style="padding:6px 16px">' + (AD.coaches.length ? AD.coaches.map(function (c) {
+        return '<div class="sl"><span class="tx">' + esc(c) + '</span><label class="small muted" style="flex:none;display:flex;align-items:center;gap:6px">참여일<input type="date" data-jd="' + esc(c) + '" value="' + esc(cj[c] || '') + '" style="width:150px;padding:8px 10px;font-size:14px"></label>' +
+          '<button class="btn sm sec" style="flex:none" data-rc="' + esc(c) + '">삭제</button></div>';
+      }).join('') : '<div class="empty">등록된 코치가 없어요.</div>') + '</div>';
     }
     app.innerHTML = h;
     document.getElementById('out').onclick = function () { S.pin = ''; ss('pin', null); AD = null; S.use = null; go('entry'); };
-    each('[data-t]', function (b) { b.onclick = function () { S.tab = b.getAttribute('data-t'); if (S.tab === 'use') S.use = null; render(); }; });
+    each('[data-t]', function (b) { b.onclick = function () { S.tab = b.getAttribute('data-t'); if (S.tab === 'use') S.use = null; if (S.tab === 'track') S.trk = null; render(); }; });
     function done(p, msg) { return p.then(function (d) { if (d && d.parts) AD = d; if (msg) toast(msg); render(); }).catch(function (e) { toast(e.message, 4000); }); }
     if (S.tab === 'sen') {
       document.getElementById('mf').onchange = function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; if (fs.length > 1) openBulk(fs); else if (fs[0]) openMp3(fs[0]); };
@@ -845,11 +1298,94 @@
         call('adminSettings', { pin: S.pin, freeMin: document.getElementById('cfree').value, sttPrice: document.getElementById('cprice').value, ttsFree: document.getElementById('tfree').value, ttsPrice: document.getElementById('tprice').value, krw: document.getElementById('krw').value })
           .then(function (d) { AD = d; S.use.settings = d.settings; toast('계산 기준을 저장했어요'); render(); }).catch(function (e) { toast(e.message, 4000); });
       };
+    } else if (S.tab === 'track') {
+      if (S.trk) bindTrackAdmin();
     } else {
       document.getElementById('addC').onclick = function () { var v = document.getElementById('cn').value.trim(); if (v) done(call('adminCoach', { pin: S.pin, add: v }), '추가했어요'); };
+      each('[data-jd]', function (inp) { inp.onchange = function () { if (inp.value) done(call('adminCoach', { pin: S.pin, join: { name: inp.getAttribute('data-jd'), date: inp.value } }), '참여일을 바꿨어요'); }; });
       document.getElementById('cn').onkeydown = function (e) { if (e.key === 'Enter') document.getElementById('addC').click(); };
       each('[data-rc]', function (b) { b.onclick = function () { confirmBox(b.getAttribute('data-rc') + ' 코치를 삭제할까요? (연습 기록은 남아요)', '삭제', function () { done(call('adminCoach', { pin: S.pin, remove: b.getAttribute('data-rc') })); }); }; });
     }
+  }
+  // ---------- 관리자: 트래커 ----------
+  function loadTrk() {
+    call('adminTrackState', { pin: S.pin }).then(function (d) { S.trk = d; if (S.screen === 'admin' && S.tab === 'track') render(); }).catch(function (e) { toast(e.message, 4000); });
+  }
+  function trkCell(code, n) {
+    var p = String(code || '').split(':');
+    if (p[0] === 'done') return owlStamp(n, 26, -6);
+    if (p[0] === 'late') return '<span class="tc late">' + owlStamp(n, 26, 6) + '</span>';
+    if (p[0] === 'miss') return '<span class="tc miss">놓침</span>';
+    if (p[0] === 'before') return '<span class="muted">참여 전</span>';
+    if (p[0] === 'empty') return '<span class="muted">·</span>';
+    if (p[0] === 'today' || p[0] === 'open') return '<span class="tc ' + p[0] + '">' + (p[0] === 'open' ? '보충 ' : '') + p[1] + '·' + p[2] + '/' + p[3] + '</span>';
+    return '';
+  }
+  function trackAdminHtml(K) {
+    var s = K.settings || {}, rest = s.tRest || [], h = '', tdays = (s.tDays || []).map(Number);
+    var stat = !K.on ? '시작일을 정하면 트래커가 시작돼요.' : K.today < s.tStart ? 'Day 1은 ' + md(K.next || s.tStart) + '에 시작해요.' :
+      K.todayN ? '오늘 ' + md(K.today) + ' · <b>Day ' + K.todayN + '</b>' + (K.days[K.todayN - 1] && K.days[K.todayN - 1].les ? ' · Lesson ' + esc(K.days[K.todayN - 1].les) + ' ' + halfName(K.days[K.todayN - 1].half) : ' · 남은 Lesson이 없어요 (Lesson을 더 올려 주세요)') :
+        (s.tPause ? '진도를 멈춰 두었어요.' : '오늘은 쉬는 날이에요.') + (K.next ? ' 다음 Day는 ' + md(K.next) : '');
+    h += '<div class="card"><b>🦉 매일 스피킹 트래커</b><div class="small" style="margin-top:6px">' + stat + '</div>' +
+      (K.on && K.plan && K.plan.length ? '<div class="small muted" style="margin-top:6px">정해진 Lesson 순서: ' + K.plan.map(esc).join(' → ') + ' …</div>' : '') + '</div>';
+    h += '<div class="card"><b>기본 설정</b>' +
+      '<label class="f">시작일 (Day 1)</label><input id="tS" type="date" value="' + esc(s.tStart || '') + '">' +
+      '<label class="f">학습 요일</label><div class="dows">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button class="chip' + (tdays.indexOf(d) >= 0 ? ' on' : '') + '" data-dw="' + d + '">' + DOWK[d] + '</button>'; }).join('') + '</div>' +
+      '<label class="f">밀린 Day 보충 기한 (일)</label><input id="tL" type="number" inputmode="numeric" min="0" max="60" value="' + esc(s.tLate) + '">' +
+      '<label class="f">단톡방 링크 (인증 문구를 복사한 뒤 바로 열려요 · 비워 둬도 돼요)</label><input id="tK" placeholder="https://open.kakao.com/..." value="' + esc(s.tKakao || '') + '">' +
+      '<label class="f">채점 방식</label>' +
+      '<label class="swrow"><input type="checkbox" id="gL"' + (s.sttL ? ' checked' : '') + '><span>듣고 따라 말하기도 자동 채점 <span class="small muted">(끄면 내 소리를 비교하고 스스로 채점 · 음성 인식 비용 없음)</span></span></label>' +
+      '<label class="swrow"><input type="checkbox" id="gK"' + (s.sttK !== false ? ' checked' : '') + '><span>한글 보고 말하기 자동 채점</span></label>' +
+      '<button class="btn" id="tSave" style="margin-top:14px">설정 저장</button>' +
+      '<p class="small muted" style="margin:10px 0 0">시작일·요일·쉬는 날을 바꿔도 Day별 기록(도장)은 그대로예요. 날짜만 다시 계산돼요.</p></div>';
+    h += '<div class="card"><b>쉬는 날 · 진도 멈추기</b><div class="small muted" style="margin:4px 0 10px">공휴일·연휴·방학을 넣으면 그날은 진도가 안 나가고 연속 기록도 안 끊겨요.</div>' +
+      '<div class="row"><input id="rF" type="date" aria-label="쉬는 날 시작"><span class="small muted" style="flex:none">~</span><input id="rT" type="date" aria-label="쉬는 날 끝 (하루면 비워 두세요)"></div>' +
+      '<button class="btn sm sec" id="rAdd" style="margin-top:8px">쉬는 날 추가</button>' +
+      (rest.length ? '<div class="rlist">' + rest.map(function (d) { return '<span class="chip">' + md(d) + ' ' + d.slice(0, 4) + '<button data-rd="' + d + '" aria-label="' + d + ' 지우기">×</button></span>'; }).join('') + '</div>' : '<div class="small muted" style="margin-top:10px">아직 없어요.</div>') +
+      '<div style="margin-top:14px">' + (s.tPause ? '<div class="note" style="margin:0 0 8px">' + md(s.tPause) + '부터 진도를 멈춰 두었어요. 다시 시작하면 멈춰 있던 날은 쉬는 날로 남아요.</div><button class="btn" id="pRes">진도 다시 시작</button>' :
+        '<button class="btn sec" id="pSet"' + (K.on ? '' : ' disabled') + '>내일부터 진도 멈추기</button>') + '</div></div>';
+    if (K.on && K.coaches.length && K.days.length) {
+      h += '<div class="card" style="padding:12px"><b style="display:block;padding:4px 4px 8px">📊 코치별 진도</b><div class="tw"><table class="ut"><thead><tr><th>코치</th><th>참여일</th><th>도장</th><th>늦은</th><th>놓침</th><th>연속</th><th>달성률</th></tr></thead><tbody>' +
+        K.coaches.map(function (c) { var t = c.stats; return '<tr><td><b>' + esc(c.name) + '</b></td><td>' + (c.join ? md(c.join) : '-') + '</td><td>' + t.stamps + '</td><td>' + t.late + '</td><td>' + t.miss + '</td><td>' + t.streak + '</td><td><b>' + t.rate + '%</b></td></tr>'; }).join('') + '</tbody></table></div></div>';
+      var byDate = {}; K.days.forEach(function (x) { byDate[x.date] = x; });
+      if (K.week.length) {
+        h += '<div class="card" style="padding:12px"><b style="display:block;padding:4px 4px 8px">🦉 이번 주 부엉이 도장</b><div class="tw"><table class="ut wk"><thead><tr><th>코치</th>' + K.week.map(function (d) { return '<th>' + DOWK[ymdD(d).getUTCDay()] + '<br><span class="muted">' + md(d).replace(/\(.\)/, '') + '</span></th>'; }).join('') + '<th>합계</th></tr></thead><tbody>' +
+          K.coaches.map(function (c) {
+            var sum = 0;
+            return '<tr><td><b>' + esc(c.name) + '</b></td>' + K.week.map(function (d) { var x = byDate[d]; if (!x) return '<td class="muted">·</td>'; var code = c.st[x.n - 1]; if (/^(done|late)/.test(code)) sum++; return '<td>' + trkCell(code, x.n) + '</td>'; }).join('') + '<td><b>' + sum + '</b></td></tr>';
+          }).join('') + '</tbody></table></div></div>';
+      }
+      var recent = K.days.slice(-20).reverse();
+      h += '<div class="card" style="padding:12px"><b style="display:block;padding:4px 4px 8px">🗓 날짜별 현황 <span class="small muted">(최근 20일)</span></b><div class="tw"><table class="ut wk"><thead><tr><th>Day</th>' + K.coaches.map(function (c) { return '<th>' + esc(c.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        recent.map(function (x) {
+          return '<tr><td style="white-space:nowrap"><b>Day ' + x.n + '</b><br><span class="muted">' + md(x.date) + (x.les ? ' · L' + esc(x.les) + ' ' + (x.half + 1) + '/2' : '') + '</span></td>' + K.coaches.map(function (c) { return '<td>' + trkCell(c.st[x.n - 1], x.n) + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div><div class="small muted" style="margin-top:8px">숫자는 ‘따라 말하기·한글 보고 / 문장 수’예요.</div></div>';
+    }
+    h += '<div class="card"><b>트래커 처음부터 다시</b><div class="small muted" style="margin:4px 0 10px">Day 기록(도장)과 Lesson 순서를 지워요. 문장별 연습 기록과 복습함은 그대로예요. 미리 시험해 본 뒤 정식으로 시작할 때 써요.</div><button class="btn sm bad" id="tReset">처음부터 다시</button></div>';
+    return h;
+  }
+  function bindTrackAdmin() {
+    function save(data, msg) {
+      data.pin = S.pin;
+      return call('adminTrack', data).then(function (d) { S.trk = d; S.adStale = true; toast(msg); render(); }).catch(function (e) { toast(e.message, 4000); });
+    }
+    each('[data-dw]', function (b) { b.onclick = function () { b.classList.toggle('on'); }; });
+    document.getElementById('tSave').onclick = function () {
+      var days = []; each('[data-dw].on', function (b) { days.push(+b.getAttribute('data-dw')); });
+      if (!days.length) return toast('학습 요일을 하루 이상 골라 주세요.');
+      save({ tStart: document.getElementById('tS').value, tDays: days, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
+    };
+    document.getElementById('rAdd').onclick = function () {
+      var f = document.getElementById('rF').value, t = document.getElementById('rT').value;
+      if (!f) return toast('쉬는 날을 골라 주세요.');
+      save({ restAdd: { from: f, to: t || f } }, '쉬는 날을 넣었어요');
+    };
+    each('[data-rd]', function (b) { b.onclick = function () { save({ restDel: b.getAttribute('data-rd') }, '쉬는 날을 지웠어요'); }; });
+    var ps = document.getElementById('pSet'); if (ps) ps.onclick = function () { confirmBox('내일부터 진도를 멈출까요?\n멈춘 동안에는 새 Day가 열리지 않고, 다시 시작하면 이어서 진행돼요.', '멈추기', function () { save({ pause: true }, '내일부터 진도를 멈춰요'); }, { safe: true }); };
+    var pr = document.getElementById('pRes'); if (pr) pr.onclick = function () { save({ pause: false }, '진도를 다시 시작했어요'); };
+    document.getElementById('tReset').onclick = function () {
+      confirmBox('트래커를 처음부터 다시 시작할까요?\n모든 코치의 Day 기록(도장)과 Lesson 순서가 지워져요. 되돌릴 수 없어요.\n(문장별 연습 기록과 복습함은 그대로예요)', '처음부터 다시', function () { save({ reset: true }, '트래커를 처음부터 다시 시작해요'); });
+    };
   }
   function loadUse(ym) {
     call('adminUsage', { pin: S.pin, ym: ym || '' }).then(function (d) { S.use = d; if (S.screen === 'admin' && S.tab === 'use') render(); }).catch(function (e) { toast(e.message, 4000); });
