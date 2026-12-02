@@ -86,10 +86,10 @@
       '<text x="100" y="157.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" ' + STAMP_FONT + '>참 잘했어요</text></g></svg>';
   }
   // "쾅!" 도장 찍기
-  function stampAnim(day, late) {
+  function stampAnim(day, late, lesDone) {
     var ov = document.createElement('div'); ov.className = 'owlfx'; ov.setAttribute('role', 'status');
     ov.innerHTML = '<div class="owlfx-in"><div class="owlfx-st">' + owlStamp(day, 240, -8) + (late ? '<span class="latepill big">늦은 도장</span>' : '') + '</div>' +
-      '<b class="owlfx-t">쾅! Day ' + day + ' 도장</b><span class="owlfx-s">' + (late ? '밀린 Day를 보충했어요' : '오늘 학습 완료!') + '</span></div>';
+      '<b class="owlfx-t">쾅! Day ' + day + ' 도장</b><span class="owlfx-s">' + (lesDone ? '🎉 Lesson ' + esc(lesDone) + '를 다 끝냈어요!' : late ? '밀린 Day를 보충했어요' : '오늘 학습 완료!') + '</span></div>';
     document.body.appendChild(ov);
     try { if (navigator.vibrate) navigator.vibrate([30, 40, 60]); } catch (e) { }
     var t = setTimeout(close, 2800);
@@ -100,6 +100,26 @@
   function ymdD(x) { var p = String(x).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
   function md(x) { if (!x) return ''; var d = ymdD(x); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '(' + DOWK[d.getUTCDay()] + ')'; }
   function halfName(h) { return h ? '뒷부분 (2/2)' : '앞부분 (1/2)'; }
+  // Lesson 조각 표시: 12시 방향부터 시계 방향으로 1/4 → 4/4. 오늘 조각은 진한 파랑, 끝낸 조각은 연한 파랑, 남은 조각은 은색
+  function partPie(x, px, dayDone) {
+    var parts = x.parts || 2, cur = x.part || 0, dp = x.dp || [], i;
+    var full = !!dayDone && parts > 1 && dp.filter(function (q) { return q !== cur; }).length >= parts - 1;
+    var segs = '', lines = '';
+    if (parts <= 1) segs = '<circle cx="16" cy="16" r="14" fill="#2453CC"/>';
+    else for (i = 0; i < parts; i++) {
+      var a0 = (-90 + i * 360 / parts) * Math.PI / 180, a1 = (-90 + (i + 1) * 360 / parts) * Math.PI / 180;
+      var col = full || i === cur ? '#2453CC' : dp.indexOf(i) >= 0 ? '#9DBEF0' : '#D3D8DF';
+      segs += '<path d="M16 16 L' + (16 + 14 * Math.cos(a0)).toFixed(2) + ' ' + (16 + 14 * Math.sin(a0)).toFixed(2) + ' A14 14 0 0 1 ' + (16 + 14 * Math.cos(a1)).toFixed(2) + ' ' + (16 + 14 * Math.sin(a1)).toFixed(2) + ' Z" fill="' + col + '"/>';
+      lines += '<line x1="16" y1="16" x2="' + (16 + 14 * Math.cos(a0)).toFixed(2) + '" y2="' + (16 + 14 * Math.sin(a0)).toFixed(2) + '" stroke="#fff" stroke-width="1.4"/>';
+    }
+    var lab = parts <= 1 ? 'Lesson 전체' : 'Lesson ' + parts + '조각 중 ' + (cur + 1) + '번째' + (dp.length ? ', 끝낸 조각 ' + dp.length + '개' : '') + (full ? ', Lesson 완료' : '');
+    return '<svg class="ppie" viewBox="0 0 32 32" width="' + px + '" height="' + px + '" role="img" aria-label="' + lab + '">' + segs + (full ? '' : lines) +
+      '<circle cx="16" cy="16" r="14.4" fill="none" stroke="#AEB6C1" stroke-width=".8"/>' +
+      (full ? '<path d="M10.2 16.4 l3.8 3.8 l7.8 -8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '</svg>';
+  }
+  function partText(x) { var p = x.parts || 2; return p <= 1 ? '전체' : ((x.part || 0) + 1) + '/' + p + ' 조각'; }
+  function partLong(x) { var p = x.parts || 2; return p <= 1 ? 'Lesson 전체' : p + '조각 중 ' + ((x.part || 0) + 1) + '번째'; }
+  function lessonEnds(x, dayDone) { var p = x.parts || 2, cur = x.part || 0; return !!dayDone && p > 1 && (x.dp || []).filter(function (q) { return q !== cur; }).length >= p - 1; }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   // ---------- 서버 ----------
@@ -234,7 +254,8 @@
     else {
       var done = x.st === 'done' || x.st === 'late';
       h += '<div class="trk-h"><span class="trk-k">🦉 오늘의 Day</span><span class="small muted">' + md(x.date) + '</span></div>' +
-        '<div class="trk-row"><div style="flex:1;min-width:0"><div class="trk-big">Day ' + x.n + '</div><div class="small muted">Lesson ' + esc(x.les) + ' · ' + halfName(x.half) + ' · ' + x.total + '문장</div></div>' + (done ? owlStamp(x.n, 84, -8) : '') + '</div>' +
+        '<div class="trk-row">' + partPie(x, 48, done) + '<div style="flex:1;min-width:0"><div class="trk-big">Day ' + x.n + '</div><div class="small muted">Lesson ' + esc(x.les) + ' · ' + partText(x) + ' · ' + x.total + '문장</div></div>' + (done ? owlStamp(x.n, 84, -8) : '') + '</div>' +
+        (lessonEnds(x, done) ? '<div class="lesdone">🎉 Lesson ' + esc(x.les) + '를 다 끝냈어요!</div>' : '') +
         stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기', x.k, x.total, 1) +
         '<button class="btn' + (done ? ' sec' : '') + '" data-day="' + x.n + '" style="margin-top:14px">' + (done ? '다시 연습하기' : (x.l || x.k ? '이어서 하기' : '오늘의 Day 시작')) + '</button>' +
         (done ? '<button class="btn sec" data-cert="' + x.n + '" style="margin-top:8px">💬 카톡 인증 문구 복사</button>' : '');
@@ -245,7 +266,7 @@
     if (open.length) {
       h += '<div class="card"><div class="trk-h"><span class="trk-k">⏰ 밀린 Day 보충</span></div><div class="small muted" style="margin:2px 0 4px">' + T.lateDays + '일 안에 하면 늦은 도장을 받아요.</div>' +
         open.map(function (d) {
-          return '<div class="oday"><div style="flex:1;min-width:0"><b>Day ' + d.n + '</b> <span class="small muted">' + md(d.date) + ' · Lesson ' + esc(d.les) + ' ' + (d.half + 1) + '/2</span><div class="small" style="color:var(--warn);font-weight:700">D-' + d.left + ' · 🎧 ' + d.l + '/' + d.total + ' · 📖 ' + d.k + '/' + d.total + '</div></div>' +
+          return '<div class="oday">' + partPie(d, 28) + '<div style="flex:1;min-width:0"><b>Day ' + d.n + '</b> <span class="small muted">' + md(d.date) + ' · L' + esc(d.les) + ' ' + ((d.part || 0) + 1) + '/' + (d.parts || 2) + '</span><div class="small" style="color:var(--warn);font-weight:700">D-' + d.left + ' · 🎧 ' + d.l + '/' + d.total + ' · 📖 ' + d.k + '/' + d.total + '</div></div>' +
             '<button class="btn sm" style="flex:none" data-day="' + d.n + '">보충하기</button></div>';
         }).join('') + '</div>';
     }
@@ -284,7 +305,7 @@
   function dayCertText(x) {
     var T = (S.home && S.home.track) || {}, st = T.stats || { streak: 0, week: { done: 0, total: 0 } };
     return ['✅ [실버북 마스터] ' + md(x.date) + ' Day ' + x.n + ' 인증' + (x.late ? ' (늦은 인증)' : ''),
-      '👤 ' + S.coach + ' · 🦉 Lesson ' + x.les + ' (' + (x.half + 1) + '/2) ' + x.total + '문장',
+      '👤 ' + S.coach + ' · 🦉 Lesson ' + x.les + ' (' + ((x.part || 0) + 1) + '/' + (x.parts || 2) + ') ' + x.total + '문장' + (lessonEnds(x, true) ? ' · Lesson 완주 🎉' : ''),
       '🎧 따라 말하기 ' + x.l + ' · 📖 한글 보고 ' + x.k + (x.okK != null ? ' (O ' + x.okK + ')' : ''),
       '🔥 ' + st.streak + '일 연속 · 이번 주 ' + st.week.done + '/' + st.week.total, '#실버북마스터'].join('\n');
   }
@@ -299,7 +320,7 @@
   }
   function dayCount(D, mode) { var m = {}; (D.rec[mode] || []).forEach(function (id) { m[id] = 1; }); return D.sentences.filter(function (s) { return m[s.id]; }).length; }
   function dayX(D) {
-    var x = { n: D.n, date: D.date, les: D.les, half: D.half, total: D.sentences.length, l: dayCount(D, 'l'), k: dayCount(D, 'k'), late: D.late };
+    var x = { n: D.n, date: D.date, les: D.les, half: D.half, part: D.part, parts: D.parts, dp: D.dp, total: D.sentences.length, l: dayCount(D, 'l'), k: dayCount(D, 'k'), late: D.late };
     x.okK = D.sentences.filter(function (s) { return M(s, 'k').last === 'O'; }).length;
     return x;
   }
@@ -307,9 +328,12 @@
     var D = S.day, n = D.sentences.length, l = dayCount(D, 'l'), k = dayCount(D, 'k'), done = !!D.done;
     var pill = { today: '오늘', open: '보충 D-' + D.left, miss: '놓침 · 연습은 되지만 도장은 안 찍혀요', late: '늦은 도장', done: '완료', before: '참여 전' }[D.st] || '';
     var h = '<div class="top"><button class="ib" id="bk" aria-label="뒤로">' + IC.back + '</button><h1>Day ' + D.n + '</h1></div>';
-    h += '<div class="card"><div class="trk-row"><div style="flex:1;min-width:0"><div class="small muted">' + md(D.date) + (pill ? ' · <b class="dpill ' + D.st + '">' + pill + '</b>' : '') + '</div>' +
-      '<div class="trk-big">Lesson ' + esc(D.les) + '</div><div class="small muted">' + halfName(D.half) + ' · ' + n + '문장</div></div>' +
+    var dn = (D.dp || []).filter(function (q) { return q !== D.part; }).length + (done ? 1 : 0);
+    h += '<div class="card"><div class="trk-row">' + partPie(D, 64, done) + '<div style="flex:1;min-width:0"><div class="small muted">' + md(D.date) + (pill ? ' · <b class="dpill ' + D.st + '">' + pill + '</b>' : '') + '</div>' +
+      '<div class="trk-big">Lesson ' + esc(D.les) + '</div><div class="small muted">' + partLong(D) + ' · ' + n + '문장</div>' +
+      ((D.parts || 2) > 1 ? '<div class="small muted">이 Lesson에서 끝낸 조각 <b>' + dn + '/' + (D.parts || 2) + '</b></div>' : '') + '</div>' +
       (done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 96, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
+      (lessonEnds(D, done) ? '<div class="lesdone">🎉 Lesson ' + esc(D.les) + '를 다 끝냈어요!</div>' : '') +
       (done ? '<button class="btn sec" id="dcert" style="margin-top:12px">💬 카톡 인증 문구 복사</button>' : '<div class="small muted" style="margin-top:10px">① ②를 모두 한 번씩 다 말하면 부엉이 도장을 받아요. 결과(O·△·X)는 상관없어요.</div>') + '</div>';
     h += stepCard(1, 'l', l, n) + stepCard(2, 'k', k, n);
     app.innerHTML = h;
@@ -338,7 +362,8 @@
     if (!D.done && D.open && dayCount(D, 'l') >= D.sentences.length && dayCount(D, 'k') >= D.sentences.length) {
       D.done = (S.home && S.home.track && S.home.track.today) || '1'; D.late = D.st === 'open'; D.st = D.late ? 'late' : 'done';
       S.homeStale = true;
-      setTimeout(function () { stampAnim(D.n, D.late); }, 250);
+      var ends = lessonEnds(D, true);
+      setTimeout(function () { stampAnim(D.n, D.late, ends ? D.les : ''); }, 250);
     }
   }
   function openReview(mode) {
@@ -1093,7 +1118,7 @@
     var h = '<div class="top"><button class="ib" id="bk" aria-label="뒤로">' + IC.back + '</button><h1>' + esc(Q.title) + '</h1></div><div class="card">';
     if (D) {
       var n = D.sentences.length, l = dayCount(D, 'l'), k = dayCount(D, 'k');
-      h += '<div class="trk-row"><div style="flex:1;min-width:0"><div class="trk-big">Day ' + D.n + '</div><div class="small muted">Lesson ' + esc(D.les) + ' · ' + halfName(D.half) + '</div></div>' +
+      h += '<div class="trk-row">' + partPie(D, 48, !!D.done) + '<div style="flex:1;min-width:0"><div class="trk-big">Day ' + D.n + '</div><div class="small muted">Lesson ' + esc(D.les) + ' · ' + partText(D) + '</div></div>' +
         (D.done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 84, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
         stepRow('🎧 듣고 따라 말하기', l, n) + stepRow('📖 한글 보고 말하기', k, n, 1);
     }
@@ -1324,13 +1349,15 @@
   function trackAdminHtml(K) {
     var s = K.settings || {}, rest = s.tRest || [], h = '', tdays = (s.tDays || []).map(Number);
     var stat = !K.on ? '시작일을 정하면 트래커가 시작돼요.' : K.today < s.tStart ? 'Day 1은 ' + md(K.next || s.tStart) + '에 시작해요.' :
-      K.todayN ? '오늘 ' + md(K.today) + ' · <b>Day ' + K.todayN + '</b>' + (K.days[K.todayN - 1] && K.days[K.todayN - 1].les ? ' · Lesson ' + esc(K.days[K.todayN - 1].les) + ' ' + halfName(K.days[K.todayN - 1].half) : ' · 남은 Lesson이 없어요 (Lesson을 더 올려 주세요)') :
+      K.todayN ? '오늘 ' + md(K.today) + ' · <b>Day ' + K.todayN + '</b>' + (K.days[K.todayN - 1] && K.days[K.todayN - 1].les ? ' · Lesson ' + esc(K.days[K.todayN - 1].les) + ' ' + partText(K.days[K.todayN - 1]) : ' · 남은 Lesson이 없어요 (Lesson을 더 올려 주세요)') :
         (s.tPause ? '진도를 멈춰 두었어요.' : '오늘은 쉬는 날이에요.') + (K.next ? ' 다음 Day는 ' + md(K.next) : '');
     h += '<div class="card"><b>🦉 매일 스피킹 트래커</b><div class="small" style="margin-top:6px">' + stat + '</div>' +
       (K.on && K.plan && K.plan.length ? '<div class="small muted" style="margin-top:6px">정해진 Lesson 순서: ' + K.plan.map(esc).join(' → ') + ' …</div>' : '') + '</div>';
     h += '<div class="card"><b>기본 설정</b>' +
       '<label class="f">시작일 (Day 1)</label><input id="tS" type="date" value="' + esc(s.tStart || '') + '">' +
       '<label class="f">학습 요일</label><div class="dows">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button class="chip' + (tdays.indexOf(d) >= 0 ? ' on' : '') + '" data-dw="' + d + '">' + DOWK[d] + '</button>'; }).join('') + '</div>' +
+      '<label class="f">하루 분량 (Lesson 나누기)</label><select id="tP"><option value="4"' + (Number(s.tParts) !== 2 ? ' selected' : '') + '>Lesson을 4조각으로 · 하루 약 25문장</option><option value="2"' + (Number(s.tParts) === 2 ? ' selected' : '') + '>Lesson을 2조각으로 · 하루 약 50문장</option></select>' +
+      '<div class="small muted" style="margin-top:6px">조각 순서는 무작위예요. 바꾸면 다음에 새로 정해지는 Day부터 적용돼요.</div>' +
       '<label class="f">밀린 Day 보충 기한 (일)</label><input id="tL" type="number" inputmode="numeric" min="0" max="60" value="' + esc(s.tLate) + '">' +
       '<label class="f">단톡방 링크 (인증 문구를 복사한 뒤 바로 열려요 · 비워 둬도 돼요)</label><input id="tK" placeholder="https://open.kakao.com/..." value="' + esc(s.tKakao || '') + '">' +
       '<label class="f">채점 방식</label>' +
@@ -1358,7 +1385,7 @@
       var recent = K.days.slice(-20).reverse();
       h += '<div class="card" style="padding:12px"><b style="display:block;padding:4px 4px 8px">🗓 날짜별 현황 <span class="small muted">(최근 20일)</span></b><div class="tw"><table class="ut wk"><thead><tr><th>Day</th>' + K.coaches.map(function (c) { return '<th>' + esc(c.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         recent.map(function (x) {
-          return '<tr><td style="white-space:nowrap"><b>Day ' + x.n + '</b><br><span class="muted">' + md(x.date) + (x.les ? ' · L' + esc(x.les) + ' ' + (x.half + 1) + '/2' : '') + '</span></td>' + K.coaches.map(function (c) { return '<td>' + trkCell(c.st[x.n - 1], x.n) + '</td>'; }).join('') + '</tr>';
+          return '<tr><td style="white-space:nowrap"><b>Day ' + x.n + '</b><br><span class="muted">' + md(x.date) + (x.les ? ' · L' + esc(x.les) + ' ' + ((x.part || 0) + 1) + '/' + (x.parts || 2) : '') + '</span></td>' + K.coaches.map(function (c) { return '<td>' + trkCell(c.st[x.n - 1], x.n) + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table></div><div class="small muted" style="margin-top:8px">숫자는 ‘따라 말하기·한글 보고 / 문장 수’예요.</div></div>';
     }
     h += '<div class="card"><b>트래커 처음부터 다시</b><div class="small muted" style="margin:4px 0 10px">Day 기록(도장)과 Lesson 순서를 지워요. 문장별 연습 기록과 복습함은 그대로예요. 미리 시험해 본 뒤 정식으로 시작할 때 써요.</div><button class="btn sm bad" id="tReset">처음부터 다시</button></div>';
@@ -1373,7 +1400,7 @@
     document.getElementById('tSave').onclick = function () {
       var days = []; each('[data-dw].on', function (b) { days.push(+b.getAttribute('data-dw')); });
       if (!days.length) return toast('학습 요일을 하루 이상 골라 주세요.');
-      save({ tStart: document.getElementById('tS').value, tDays: days, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
+      save({ tStart: document.getElementById('tS').value, tDays: days, tParts: document.getElementById('tP').value, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
     };
     document.getElementById('rAdd').onclick = function () {
       var f = document.getElementById('rF').value, t = document.getElementById('rT').value;

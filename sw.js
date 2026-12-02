@@ -1,6 +1,6 @@
 // 앱 화면 파일을 저장해 두고, 인터넷이 되면 항상 새 버전을 받아요 (network-first)
 // 소리블록 마스터와 같은 주소라서, 실버북 것(sbk-)만 정리해요
-var C = 'sbk-v4';
+var C = 'sbk-v5';
 var FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'cover.webp'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('sbk-') === 0 && k !== C; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
