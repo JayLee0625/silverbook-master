@@ -85,14 +85,71 @@
       '<rect x="47" y="137" width="106" height="29" rx="14.5" fill="#2453CC"/><rect x="47" y="137" width="106" height="13" rx="6.5" fill="#fff" opacity=".14"/>' +
       '<text x="100" y="157.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" ' + STAMP_FONT + '>참 잘했어요</text></g></svg>';
   }
-  // "쾅!" 도장 찍기
+  // ---------- Lesson 완주 큰 도장 (금박 · 4조각 원이 다 채워진 고리 · 월계수) ----------
+  (function () {
+    var d = document.createElement('div');
+    d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+      '<linearGradient id="sbkGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4D2"/><stop offset=".22" stop-color="#E2BE6A"/><stop offset=".42" stop-color="#FBE7AE"/><stop offset=".6" stop-color="#C99A3E"/><stop offset=".8" stop-color="#F1D58C"/><stop offset="1" stop-color="#B98A33"/></linearGradient>' +
+      '<linearGradient id="sbkGoldF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF7DE"/><stop offset=".28" stop-color="#EBCB7E"/><stop offset=".5" stop-color="#FCEDC0"/><stop offset=".72" stop-color="#D6AE57"/><stop offset="1" stop-color="#F4DC9A"/></linearGradient>' +
+      '<clipPath id="sbkLDisc"><circle cx="120" cy="120" r="100"/></clipPath><clipPath id="sbkLFc"><circle cx="120" cy="120" r="80"/></clipPath></defs></svg>';
+    document.body.appendChild(d.firstChild);
+  })();
+  function lessonStamp(les, px, rot) {
+    var lite = px < 90, ink = '#2453CC', arcs = '', laurel = '', i;
+    for (i = 0; i < 4; i++) {
+      var a0 = (-86 + i * 90) * Math.PI / 180, a1 = (-4 + i * 90) * Math.PI / 180;
+      arcs += '<path d="M' + (120 + 110 * Math.cos(a0)).toFixed(1) + ' ' + (120 + 110 * Math.sin(a0)).toFixed(1) + ' A110 110 0 0 1 ' + (120 + 110 * Math.cos(a1)).toFixed(1) + ' ' + (120 + 110 * Math.sin(a1)).toFixed(1) + '" fill="none" stroke="' + ink + '" stroke-width="11" stroke-linecap="round"/>';
+    }
+    for (i = 0; i < 5; i++) {
+      var t = (163 + i * 14) * Math.PI / 180, x = 120 + 64 * Math.cos(t), y = 118 + 64 * Math.sin(t), r = 163 + i * 14 + 90;
+      laurel += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="7" ry="3.2" transform="rotate(' + r + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" fill="' + ink + '"/>' +
+        '<ellipse cx="' + (240 - x).toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="7" ry="3.2" transform="rotate(' + (-r) + ' ' + (240 - x).toFixed(1) + ' ' + y.toFixed(1) + ')" fill="' + ink + '"/>';
+    }
+    return '<svg class="owlst lst" viewBox="0 0 240 240" width="' + px + '" height="' + px + '" role="img" aria-label="Lesson ' + esc(les) + ' 완주 도장"><g transform="rotate(' + (rot || 0) + ' 120 120)">' + arcs +
+      '<g clip-path="url(#sbkLDisc)"><rect width="240" height="240" fill="url(#sbkGold)"/>' + (lite ? '' : '<rect width="240" height="240" filter="url(#sbkBrV)" opacity=".5" style="mix-blend-mode:overlay"/>') + '</g>' +
+      '<circle cx="120" cy="120" r="100" fill="none" stroke="#A67C2E" stroke-width="1.5"/>' +
+      '<circle cx="120" cy="120" r="91" fill="none" stroke="' + ink + '" stroke-width="4.5" stroke-dasharray="1.5 8.5" stroke-linecap="round"/>' +
+      '<g clip-path="url(#sbkLFc)"><rect width="240" height="240" fill="url(#sbkGoldF)"/>' + (lite ? '' :
+        '<rect width="240" height="240" filter="url(#sbkBrH)" opacity=".6" style="mix-blend-mode:overlay"/><ellipse cx="88" cy="82" rx="70" ry="36" transform="rotate(-30 88 82)" fill="#fff" opacity=".5" filter="url(#sbkSoft)"/>') + '</g>' +
+      '<circle cx="120" cy="120" r="80" fill="none" stroke="' + ink + '" stroke-width="4"/>' + laurel +
+      '<g transform="translate(20 22)">' + OWL_BODY + '</g>' +
+      '<text x="120" y="68" text-anchor="middle" font-size="19" font-weight="900" fill="' + ink + '" ' + STAMP_FONT + '>Lesson ' + esc(les) + '</text>' +
+      '<rect x="62" y="160" width="116" height="31" rx="15.5" fill="' + ink + '"/><rect x="62" y="160" width="116" height="14" rx="7" fill="#fff" opacity=".14"/>' +
+      '<text x="120" y="182" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" ' + STAMP_FONT + '>완주했어요!</text></g></svg>';
+  }
+  // Lesson을 다 끝낸 날 카드에 넣는 큰 도장
+  function lessonBig(les, px) {
+    return '<div class="lesbig">' + lessonStamp(les, px || 150, -6) + '<div><b>🏅 Lesson ' + esc(les) + ' 완주!</b><div class="small muted">4조각을 모두 끝내서 큰 도장을 받았어요.</div></div></div>';
+  }
+  // 이 코치가 4조각을 다 끝낸 Lesson들 (완주 도장 모음)
+  function doneLessons(T) {
+    var by = {}, out = [];
+    (T.days || []).forEach(function (x) {
+      if (!x.les || (x.parts || 2) < 2) return;
+      var k = x.les + '|' + (x.parts || 2), b = by[k] || (by[k] = { les: x.les, parts: x.parts || 2, got: {}, date: '' });
+      if (x.st === 'done' || x.st === 'late') { b.got[x.part || 0] = 1; if (x.done > b.date) b.date = x.done; }
+    });
+    Object.keys(by).forEach(function (k) { var b = by[k]; if (Object.keys(b.got).length >= b.parts) out.push(b); });
+    return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  }
+  // "쾅!" 도장 찍기 (Lesson을 다 끝낸 날은 Day 도장 다음에 금박 큰 도장을 한 번 더)
   function stampAnim(day, late, lesDone) {
     var ov = document.createElement('div'); ov.className = 'owlfx'; ov.setAttribute('role', 'status');
     ov.innerHTML = '<div class="owlfx-in"><div class="owlfx-st">' + owlStamp(day, 240, -8) + (late ? '<span class="latepill big">늦은 도장</span>' : '') + '</div>' +
-      '<b class="owlfx-t">쾅! Day ' + day + ' 도장</b><span class="owlfx-s">' + (lesDone ? '🎉 Lesson ' + esc(lesDone) + '를 다 끝냈어요!' : late ? '밀린 Day를 보충했어요' : '오늘 학습 완료!') + '</span></div>';
+      '<b class="owlfx-t">쾅! Day ' + day + ' 도장</b><span class="owlfx-s">' + (lesDone ? '오늘 학습 완료! 이어서 Lesson 완주 도장 🏅' : late ? '밀린 Day를 보충했어요' : '오늘 학습 완료!') + '</span></div>';
     document.body.appendChild(ov);
     try { if (navigator.vibrate) navigator.vibrate([30, 40, 60]); } catch (e) { }
-    var t = setTimeout(close, 2800);
+    var t = setTimeout(close, 2800), shut = false;
+    function close() { if (shut) return; shut = true; clearTimeout(t); ov.classList.add('out'); setTimeout(function () { ov.remove(); if (lesDone) lessonAnim(lesDone); }, 220); }
+    ov.onclick = close;
+  }
+  function lessonAnim(les) {
+    var ov = document.createElement('div'); ov.className = 'owlfx gold'; ov.setAttribute('role', 'status');
+    ov.innerHTML = '<div class="owlfx-in"><div class="owlfx-st">' + lessonStamp(les, 300, -6) + '</div>' +
+      '<b class="owlfx-t">쾅! Lesson ' + esc(les) + ' 완주 도장</b><span class="owlfx-s">4조각을 모두 끝냈어요. 정말 잘했어요! 🎉</span></div>';
+    document.body.appendChild(ov);
+    try { if (navigator.vibrate) navigator.vibrate([40, 50, 40, 50, 90]); } catch (e) { }
+    var t = setTimeout(close, 3600);
     function close() { clearTimeout(t); ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 220); }
     ov.onclick = close;
   }
@@ -246,7 +303,7 @@
   }
   function trackHtml(T) {
     var st = T.stats || { streak: 0, week: { done: 0, total: 0 }, stamps: 0 }, x = T.todayN ? T.days[T.todayN - 1] : null, h = '<div class="card trk">';
-    if (T.wait) h += '<div class="trk-h"><span class="trk-k">🦉 매일 스피킹</span></div><div class="trk-big">Day 1은 ' + md(T.next || T.start) + '에 시작해요</div><div class="small muted" style="margin-top:4px">시작하면 학습일마다 50문장씩 듣고 따라 말하고, 한글 보고 말해요.</div>';
+    if (T.wait) h += '<div class="trk-h"><span class="trk-k">🦉 매일 스피킹</span></div><div class="trk-big">Day 1은 ' + md(T.next || T.start) + '에 시작해요</div><div class="small muted" style="margin-top:4px">시작하면 학습일마다 Lesson의 ' + (T.parts === 2 ? '1/2(약 50문장)' : '1/4(약 25문장)') + '씩 듣고 따라 말하고, 한글 보고 말해요.</div>';
     else if (!x) h += '<div class="trk-h"><span class="trk-k">🦉 매일 스피킹</span><span class="small muted">' + md(T.today) + '</span></div><div class="trk-big">' + (T.paused ? '진도가 잠시 멈춰 있어요' : '오늘은 쉬는 날이에요') + '</div>' +
       '<div class="small muted" style="margin-top:4px">' + (T.next ? '다음 Day ' + T.nextN + '은 ' + md(T.next) + '에 열려요. ' : '') + '밀린 Day 보충과 복습은 언제든 할 수 있어요.</div>';
     else if (x.st === 'empty') h += '<div class="trk-h"><span class="trk-k">🦉 Day ' + x.n + '</span><span class="small muted">' + md(x.date) + '</span></div><div class="trk-big" style="font-size:19px">오늘 연습할 Lesson이 아직 없어요</div><div class="small muted" style="margin-top:4px">관리자에게 Lesson을 올려 달라고 부탁해 주세요.</div>';
@@ -255,7 +312,7 @@
       var done = x.st === 'done' || x.st === 'late';
       h += '<div class="trk-h"><span class="trk-k">🦉 오늘의 Day</span><span class="small muted">' + md(x.date) + '</span></div>' +
         '<div class="trk-row">' + partPie(x, 48, done) + '<div style="flex:1;min-width:0"><div class="trk-big">Day ' + x.n + '</div><div class="small muted">Lesson ' + esc(x.les) + ' · ' + partText(x) + ' · ' + x.total + '문장</div></div>' + (done ? owlStamp(x.n, 84, -8) : '') + '</div>' +
-        (lessonEnds(x, done) ? '<div class="lesdone">🎉 Lesson ' + esc(x.les) + '를 다 끝냈어요!</div>' : '') +
+        (lessonEnds(x, done) ? lessonBig(x.les, 132) : '') +
         stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기', x.k, x.total, 1) +
         '<button class="btn' + (done ? ' sec' : '') + '" data-day="' + x.n + '" style="margin-top:14px">' + (done ? '다시 연습하기' : (x.l || x.k ? '이어서 하기' : '오늘의 Day 시작')) + '</button>' +
         (done ? '<button class="btn sec" data-cert="' + x.n + '" style="margin-top:8px">💬 카톡 인증 문구 복사</button>' : '');
@@ -270,6 +327,9 @@
             '<button class="btn sm" style="flex:none" data-day="' + d.n + '">보충하기</button></div>';
         }).join('') + '</div>';
     }
+    var dl = doneLessons(T);
+    if (dl.length) h += '<div class="card"><div class="trk-h"><span class="trk-k">🏅 완주한 Lesson</span><span class="small muted">' + dl.length + '개</span></div><div class="lesall">' +
+      dl.map(function (b) { return '<div class="lesone">' + lessonStamp(b.les, 76, -6) + '<span class="small muted">' + md(b.date) + '</span></div>'; }).join('') + '</div></div>';
     if (T.days && T.days.length) h += calHtml(T);
     if (T.todayN && T.team && T.team.length > 1) {
       var tx = T.days[T.todayN - 1];
@@ -333,7 +393,7 @@
       '<div class="trk-big">Lesson ' + esc(D.les) + '</div><div class="small muted">' + partLong(D) + ' · ' + n + '문장</div>' +
       ((D.parts || 2) > 1 ? '<div class="small muted">이 Lesson에서 끝낸 조각 <b>' + dn + '/' + (D.parts || 2) + '</b></div>' : '') + '</div>' +
       (done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 96, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
-      (lessonEnds(D, done) ? '<div class="lesdone">🎉 Lesson ' + esc(D.les) + '를 다 끝냈어요!</div>' : '') +
+      (lessonEnds(D, done) ? lessonBig(D.les, 150) : '') +
       (done ? '<button class="btn sec" id="dcert" style="margin-top:12px">💬 카톡 인증 문구 복사</button>' : '<div class="small muted" style="margin-top:10px">① ②를 모두 한 번씩 다 말하면 부엉이 도장을 받아요. 결과(O·△·X)는 상관없어요.</div>') + '</div>';
     h += stepCard(1, 'l', l, n) + stepCard(2, 'k', k, n);
     app.innerHTML = h;
@@ -1120,6 +1180,7 @@
       var n = D.sentences.length, l = dayCount(D, 'l'), k = dayCount(D, 'k');
       h += '<div class="trk-row">' + partPie(D, 48, !!D.done) + '<div style="flex:1;min-width:0"><div class="trk-big">Day ' + D.n + '</div><div class="small muted">Lesson ' + esc(D.les) + ' · ' + partText(D) + '</div></div>' +
         (D.done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 84, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
+        (D.done && lessonEnds(D, true) ? lessonBig(D.les, 132) : '') +
         stepRow('🎧 듣고 따라 말하기', l, n) + stepRow('📖 한글 보고 말하기', k, n, 1);
     }
     h += '<div class="sum"><div><b style="color:var(--good)">' + c.O + '</b><span class="small muted">○ 정답</span></div><div><b style="color:var(--warn)">' + c.T + '</b><span class="small muted">△ 거의</span></div><div><b style="color:var(--bad)">' + c.X + '</b><span class="small muted">✕ 다시</span></div></div>';
@@ -2145,5 +2206,5 @@
   try { history.replaceState({ s: 'entry' }, ''); } catch (e) { }
   render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
-  window.__app = { S: S, go: go, render: render, judge: judge, tok: tok, splitSegs: splitSegs, mp3Frames: mp3Frames, mp3Slice: mp3Slice, buildXlsx: buildXlsx, readXlsx: readXlsx, toRecords: toRecords, decodeBlob: decodeBlob, costCalc: costCalc };
+  window.__app = { S: S, stampAnim: stampAnim, go: go, render: render, judge: judge, tok: tok, splitSegs: splitSegs, mp3Frames: mp3Frames, mp3Slice: mp3Slice, buildXlsx: buildXlsx, readXlsx: readXlsx, toRecords: toRecords, decodeBlob: decodeBlob, costCalc: costCalc };
 })();
