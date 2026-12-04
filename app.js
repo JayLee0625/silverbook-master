@@ -1419,6 +1419,9 @@
       '<label class="f">학습 요일</label><div class="dows">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button class="chip' + (tdays.indexOf(d) >= 0 ? ' on' : '') + '" data-dw="' + d + '">' + DOWK[d] + '</button>'; }).join('') + '</div>' +
       '<label class="f">하루 분량 (Lesson 나누기)</label><select id="tP"><option value="4"' + (Number(s.tParts) !== 2 ? ' selected' : '') + '>Lesson을 4조각으로 · 하루 약 25문장</option><option value="2"' + (Number(s.tParts) === 2 ? ' selected' : '') + '>Lesson을 2조각으로 · 하루 약 50문장</option></select>' +
       '<div class="small muted" style="margin-top:6px">조각 순서는 무작위예요. 바꾸면 다음에 새로 정해지는 Day부터 적용돼요.</div>' +
+      '<label class="f">먼저 할 Lesson (번호를 쉼표로)</label><textarea id="tPr" rows="3" placeholder="예: 1, 4, 21, 25">' + esc((s.tPri || []).join(', ')) + '</textarea>' +
+      '<div class="small muted" style="margin-top:6px">새 Lesson은 이 목록에서 먼저 무작위로 골라요. 다 끝나면 나머지 Lesson에서 골라요.' +
+      (K.pri ? ' 지금 ' + K.pri.total + '개 중 ' + K.pri.started + '개 시작' + (K.pri.missing.length ? ' · <b style="color:var(--warn)">아직 안 올라온 Lesson: ' + esc(K.pri.missing.join(', ')) + '</b>' : ' · 모두 올라와 있어요') : '') + '</div>' +
       '<label class="f">밀린 Day 보충 기한 (일)</label><input id="tL" type="number" inputmode="numeric" min="0" max="60" value="' + esc(s.tLate) + '">' +
       '<label class="f">단톡방 링크 (인증 문구를 복사한 뒤 바로 열려요 · 비워 둬도 돼요)</label><input id="tK" placeholder="https://open.kakao.com/..." value="' + esc(s.tKakao || '') + '">' +
       '<label class="f">채점 방식</label>' +
@@ -1461,7 +1464,7 @@
     document.getElementById('tSave').onclick = function () {
       var days = []; each('[data-dw].on', function (b) { days.push(+b.getAttribute('data-dw')); });
       if (!days.length) return toast('학습 요일을 하루 이상 골라 주세요.');
-      save({ tStart: document.getElementById('tS').value, tDays: days, tParts: document.getElementById('tP').value, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
+      save({ tStart: document.getElementById('tS').value, tDays: days, tParts: document.getElementById('tP').value, tPri: document.getElementById('tPr').value, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
     };
     document.getElementById('rAdd').onclick = function () {
       var f = document.getElementById('rF').value, t = document.getElementById('rT').value;
