@@ -313,7 +313,7 @@
       h += '<div class="trk-h"><span class="trk-k">🦉 오늘의 Day</span><span class="small muted">' + md(x.date) + '</span></div>' +
         '<div class="trk-row">' + partPie(x, 48, done) + '<div style="flex:1;min-width:0"><div class="trk-big">Day ' + x.n + '</div><div class="small muted">Lesson ' + esc(x.les) + ' · ' + partText(x) + ' · ' + x.total + '문장</div></div>' + (done ? owlStamp(x.n, 84, -8) : '') + '</div>' +
         (lessonEnds(x, done) ? lessonBig(x.les, 132) : '') +
-        stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기', x.k, x.total, 1) +
+        stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기' + (T.needK ? '' : ' (선택)'), x.k, x.total, 1) +
         '<button class="btn' + (done ? ' sec' : '') + '" data-day="' + x.n + '" style="margin-top:14px">' + (done ? '다시 연습하기' : (x.l || x.k ? '이어서 하기' : '오늘의 Day 시작')) + '</button>' +
         (done ? '<button class="btn sec" data-cert="' + x.n + '" style="margin-top:8px">💬 카톡 인증 문구 복사</button>' : '');
     }
@@ -394,7 +394,7 @@
       ((D.parts || 2) > 1 ? '<div class="small muted">이 Lesson에서 끝낸 조각 <b>' + dn + '/' + (D.parts || 2) + '</b></div>' : '') + '</div>' +
       (done ? '<div style="position:relative;flex:none">' + owlStamp(D.n, 96, -8) + (D.late ? '<span class="latepill">늦은 도장</span>' : '') + '</div>' : '') + '</div>' +
       (lessonEnds(D, done) ? lessonBig(D.les, 150) : '') +
-      (done ? '<button class="btn sec" id="dcert" style="margin-top:12px">💬 카톡 인증 문구 복사</button>' : '<div class="small muted" style="margin-top:10px">① ②를 모두 한 번씩 다 말하면 부엉이 도장을 받아요. 결과(O·△·X)는 상관없어요.</div>') + '</div>';
+      (done ? '<button class="btn sec" id="dcert" style="margin-top:12px">💬 카톡 인증 문구 복사</button>' : '<div class="small muted" style="margin-top:10px">' + (D.needK ? '① ②를 모두 한 번씩 다 말하면 부엉이 도장을 받아요.' : '① 듣고 따라 말하기를 다 하면 부엉이 도장을 받아요. ②는 더 연습하고 싶을 때 해요.') + ' 결과(O·△·X)는 상관없어요.</div>') + '</div>';
     h += stepCard(1, 'l', l, n) + stepCard(2, 'k', k, n);
     app.innerHTML = h;
     document.getElementById('bk').onclick = function () { history.back(); };
@@ -404,7 +404,7 @@
   function stepCard(i, mode, c, n) {
     var g = S.day.grade || {}, auto = mode === 'l' ? g.l : g.k;
     var note = mode === 'l' ? '원어민 소리를 듣고 따라 말해요. ' + (auto ? '말하면 자동으로 채점해요.' : '내 소리를 원어민과 비교해 보고 스스로 채점해요.') : '한글 뜻을 보고 영어로 말해요. ' + (auto ? '말하면 자동으로 채점해요.' : '정답을 보고 스스로 채점해요.');
-    return '<div class="card step"><div class="trk-row"><span class="stepno">' + i + '</span><div style="flex:1;min-width:0"><b>' + (mode === 'l' ? '🎧 듣고 따라 말하기' : '📖 한글 보고 말하기') + '</b><div class="small muted">' + note + '</div></div><b class="stepc">' + c + '/' + n + '</b></div>' +
+    return '<div class="card step"><div class="trk-row"><span class="stepno">' + i + '</span><div style="flex:1;min-width:0"><b>' + (mode === 'l' ? '🎧 듣고 따라 말하기' : '📖 한글 보고 말하기') + '</b>' + (mode === 'k' && !S.day.needK ? ' <span class="pill">선택</span>' : '') + '<div class="small muted">' + note + '</div></div><b class="stepc">' + c + '/' + n + '</b></div>' +
       '<div class="bar" style="margin:12px 0 12px"><i style="width:' + Math.round(c / Math.max(1, n) * 100) + '%' + (mode === 'k' ? ';background:var(--amber)' : '') + '"></i></div>' +
       '<button class="btn' + (c >= n ? ' sec' : '') + '" data-sm="' + mode + '">' + (c >= n ? '다시 연습하기' : c ? '이어서 하기 · ' + (n - c) + '문장 남음' : '시작하기') + '</button></div>';
   }
@@ -419,7 +419,7 @@
   function dayMark(id, mode) {
     var D = S.day; D.rec[mode] = D.rec[mode] || [];
     if (D.rec[mode].indexOf(id) < 0) D.rec[mode].push(id);
-    if (!D.done && D.open && dayCount(D, 'l') >= D.sentences.length && dayCount(D, 'k') >= D.sentences.length) {
+    if (!D.done && D.open && dayCount(D, 'l') >= D.sentences.length && (!D.needK || dayCount(D, 'k') >= D.sentences.length)) {
       D.done = (S.home && S.home.track && S.home.track.today) || '1'; D.late = D.st === 'open'; D.st = D.late ? 'late' : 'done';
       S.homeStale = true;
       var ends = lessonEnds(D, true);
@@ -1419,6 +1419,8 @@
       '<label class="f">학습 요일</label><div class="dows">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button class="chip' + (tdays.indexOf(d) >= 0 ? ' on' : '') + '" data-dw="' + d + '">' + DOWK[d] + '</button>'; }).join('') + '</div>' +
       '<label class="f">하루 분량 (Lesson 나누기)</label><select id="tP"><option value="4"' + (Number(s.tParts) !== 2 ? ' selected' : '') + '>Lesson을 4조각으로 · 하루 약 25문장</option><option value="2"' + (Number(s.tParts) === 2 ? ' selected' : '') + '>Lesson을 2조각으로 · 하루 약 50문장</option></select>' +
       '<div class="small muted" style="margin-top:6px">조각 순서는 무작위예요. 바꾸면 다음에 새로 정해지는 Day부터 적용돼요.</div>' +
+      '<label class="f">도장 받는 조건</label><label class="swrow"><input type="checkbox" id="tNk"' + (s.tNeedK ? ' checked' : '') + '><span>② 한글 보고 말하기까지 다 해야 도장</span></label>' +
+      '<div class="small muted">끄면 ① 듣고 따라 말하기만 다 해도 도장을 받아요.</div>' +
       '<label class="f">먼저 할 Lesson (번호를 쉼표로)</label><textarea id="tPr" rows="3" placeholder="예: 1, 4, 21, 25">' + esc((s.tPri || []).join(', ')) + '</textarea>' +
       '<div class="small muted" style="margin-top:6px">새 Lesson은 이 목록에서 먼저 무작위로 골라요. 다 끝나면 나머지 Lesson에서 골라요.' +
       (K.pri ? ' 지금 ' + K.pri.total + '개 중 ' + K.pri.started + '개 시작' + (K.pri.missing.length ? ' · <b style="color:var(--warn)">아직 안 올라온 Lesson: ' + esc(K.pri.missing.join(', ')) + '</b>' : ' · 모두 올라와 있어요') : '') + '</div>' +
@@ -1464,7 +1466,7 @@
     document.getElementById('tSave').onclick = function () {
       var days = []; each('[data-dw].on', function (b) { days.push(+b.getAttribute('data-dw')); });
       if (!days.length) return toast('학습 요일을 하루 이상 골라 주세요.');
-      save({ tStart: document.getElementById('tS').value, tDays: days, tParts: document.getElementById('tP').value, tPri: document.getElementById('tPr').value, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
+      save({ tStart: document.getElementById('tS').value, tDays: days, tParts: document.getElementById('tP').value, tPri: document.getElementById('tPr').value, tNeedK: document.getElementById('tNk').checked, tLate: document.getElementById('tL').value, tKakao: document.getElementById('tK').value.trim(), sttL: document.getElementById('gL').checked, sttK: document.getElementById('gK').checked }, '트래커 설정을 저장했어요');
     };
     document.getElementById('rAdd').onclick = function () {
       var f = document.getElementById('rF').value, t = document.getElementById('rT').value;
