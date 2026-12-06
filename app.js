@@ -313,7 +313,7 @@
       h += '<div class="trk-h"><span class="trk-k">🦉 오늘의 Day</span><span class="small muted">' + md(x.date) + '</span></div>' +
         '<div class="trk-row">' + partPie(x, 48, done) + '<div style="flex:1;min-width:0"><div class="trk-big">Day ' + x.n + '</div><div class="small muted">Lesson ' + esc(x.les) + ' · ' + partText(x) + ' · ' + x.total + '문장</div></div>' + (done ? owlStamp(x.n, 84, -8) : '') + '</div>' +
         (lessonEnds(x, done) ? lessonBig(x.les, 132) : '') +
-        stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기' + (T.needK ? '' : ' (선택)'), x.k, x.total, 1) +
+        stepRow('🎧 듣고 따라 말하기', x.l, x.total) + stepRow('📖 한글 보고 말하기' + (T.needK ? '' : '<small>선택</small>'), x.k, x.total, 1) +
         '<button class="btn' + (done ? ' sec' : '') + '" data-day="' + x.n + '" style="margin-top:14px">' + (done ? '다시 연습하기' : (x.l || x.k ? '이어서 하기' : '오늘의 Day 시작')) + '</button>' +
         (done ? '<button class="btn sec" data-cert="' + x.n + '" style="margin-top:8px">💬 카톡 인증 문구 복사</button>' : '');
     }
