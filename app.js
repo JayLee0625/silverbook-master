@@ -32,6 +32,9 @@
     slow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
     stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.5.86L9.2 13.3a1.5 1.5 0 0 1 0-2.6l8.3-5.36A1 1 0 0 1 19 6.2z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="16.6" y="5" width="2.4" height="14" rx="1"/><path d="M5 6.2v11.6a1 1 0 0 0 1.5.86l8.3-5.36a1.5 1.5 0 0 0 0-2.6L6.5 5.34A1 1 0 0 0 5 6.2z"/></svg>',
     bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
@@ -211,6 +214,7 @@
     if (st === 'practice' && !S.sess) st = S.part ? 'part' : 'home';
     if (st === 'done' && !S.sess) st = S.part ? 'part' : 'home';
     if (st === 'day' && (!S.day || !S.coach)) st = S.coach ? 'home' : 'entry';
+    if (st === 'listen' && (!S.lsn || !S.coach)) st = S.coach ? 'home' : 'entry';
     if (S.screen === 'practice' && S.sess && S.sess.from === 'day' && st === 'day') S.sess = null;
     if (st === 'home' && S.coach && (S.screen === 'day' || S.screen === 'practice' || S.screen === 'done')) refreshHome();
     if ((st === 'part' && !S.part) || (st === 'home' && !S.coach)) st = S.coach ? 'home' : 'entry';
@@ -221,7 +225,7 @@
     S.screen = st; stopAll(); render();
   });
   function render() {
-    var f = { entry: vEntry, home: vHome, part: vPart, practice: vPractice, done: vDone, admin: vAdmin, mp3: vMp3, edit: vEdit, bulk: vBulk, day: vDay }[S.screen] || vEntry;
+    var f = { entry: vEntry, home: vHome, part: vPart, practice: vPractice, done: vDone, admin: vAdmin, mp3: vMp3, edit: vEdit, bulk: vBulk, day: vDay, listen: vListen }[S.screen] || vEntry;
     f();
   }
 
@@ -290,6 +294,7 @@
     var ce = document.getElementById('cert'); if (ce) ce.onclick = copyCert;
     each('[data-p]', function (b) { b.onclick = function () { openPart(b.getAttribute('data-p')); }; });
     each('[data-day]', function (b) { b.onclick = function () { openDay(+b.getAttribute('data-day')); }; });
+    each('[data-lsn]', function (b) { b.onclick = function () { openListen(+b.getAttribute('data-lsn')); }; });
     each('[data-cert]', function (b) { b.onclick = function () { var n = +b.getAttribute('data-cert'); shareDayCert(T.days[n - 1]); }; });
     each('[data-rv]', function (b) { b.onclick = function () { openReview(b.getAttribute('data-rv')); }; });
     var cp = document.getElementById('cpr'), cn = document.getElementById('cnx');
@@ -327,6 +332,7 @@
             '<button class="btn sm" style="flex:none" data-day="' + d.n + '">보충하기</button></div>';
         }).join('') + '</div>';
     }
+    h += lsnHomeHtml(T);
     var dl = doneLessons(T);
     if (dl.length) h += '<div class="card"><div class="trk-h"><span class="trk-k">🏅 완주한 Lesson</span><span class="small muted">' + dl.length + '개</span></div><div class="lesall">' +
       dl.map(function (b) { return '<div class="lesone">' + lessonStamp(b.les, 76, -6) + '<span class="small muted">' + md(b.date) + '</span></div>'; }).join('') + '</div></div>';
@@ -374,6 +380,298 @@
     copyText(dayCertText(x), '복사했어요. 단톡방에 붙여 넣어 주세요.');
     if (T.kakao && /^https?:\/\//.test(T.kakao)) { try { window.open(T.kakao, '_blank'); } catch (e) { } }
   }
+  // ---------- 🎧 듣기 (최근 일주일 조각) ----------
+  // 문장 mp3를 모두 받아 휴대폰 안에서 하나의 소리(WAV)로 이어 붙여요. 화면이 꺼져도 끊기지 않고, 잠금화면에서도 멈추고 다시 틀 수 있어요.
+  var LSN_SR = 24000, LAUD = null, lsnRaf = 0, LCACHE = 'sbkaud-v1';
+  var lsnPcm = {}, lsnPcmKeys = [];
+  function lsnOpt() {
+    var o = {}; try { o = JSON.parse(ls('lsn') || '{}') || {}; } catch (e) { o = {}; }
+    return { mode: o.mode === 's' ? 's' : 'a', rep: Math.max(1, Math.min(100, Math.round(Number(o.rep) || 1))), gap: ['n', '1', '2', 'x'].indexOf(o.gap) >= 0 ? o.gap : '1',
+      rate: [0.75, 1, 1.25].indexOf(Number(o.rate)) >= 0 ? Number(o.rate) : 1, ko: !!o.ko };
+  }
+  function lsnSaveOpt(o) { ls('lsn', JSON.stringify(o)); }
+  function ymdAdd(d, k) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); }
+  function lsnFrom(T) { return T && T.today ? ymdAdd(T.today, -6) : ''; }
+  function lsnDays(T) { // 오늘 포함 7일 동안의 조각, 최근 것부터
+    if (!T || !T.days || !T.today) return [];
+    var from = lsnFrom(T);
+    return T.days.filter(function (x) { return x.les && x.total && x.date >= from && x.date <= T.today; }).slice().reverse();
+  }
+  function lsnCan(D) { var T = S.home && S.home.track; return !!(T && T.today && D.date >= lsnFrom(T) && D.date <= T.today); }
+  function lsnHomeHtml(T) {
+    var L = lsnDays(T);
+    if (!L.length) return '';
+    return '<div class="card"><div class="trk-h"><span class="trk-k">🎧 듣기</span><span class="small muted">최근 일주일 조각</span></div>' +
+      L.map(function (x) {
+        var tag = x.date === T.today ? '오늘' : md(x.date);
+        return '<button class="lsrow" data-lsn="' + x.n + '">' + partPie(x, 30, x.st === 'done' || x.st === 'late') +
+          '<span style="flex:1;min-width:0;text-align:left"><b>Day ' + x.n + '</b> <span class="small muted">' + tag + ' · L' + esc(x.les) + ' ' + ((x.part || 0) + 1) + '/' + (x.parts || 2) + ' · ' + x.total + '문장</span></span>' +
+          '<span class="lsgo">' + IC.play + '</span></button>';
+      }).join('') + '</div>';
+  }
+  function openListen(n) {
+    call('trackDay', { coach: S.coach, n: n }).then(function (d) {
+      if (S.lsn && S.lsn.url) try { URL.revokeObjectURL(S.lsn.url); } catch (e) { }
+      S.lsn = { D: d, stage: 'load', got: 0, need: 0, o: lsnOpt(), cur: 0, rep: 1, loops: 1 };
+      go('listen');
+    }).catch(function (e) { toast(e.message, 4000); });
+  }
+  // 받은 mp3는 휴대폰에 저장해 두고 다음에는 바로 써요 (최근 600개까지)
+  function lsnKey(id) { return new URL('__aud/' + encodeURIComponent(id), location.href).href; }
+  function lsnCacheGet(id) {
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open(LCACHE).then(function (c) { return c.match(lsnKey(id)); }).then(function (r) { return r ? r.arrayBuffer() : null; }).catch(function () { return null; });
+  }
+  function lsnCachePut(list) {
+    if (!window.caches || !list.length) return;
+    caches.open(LCACHE).then(function (c) {
+      return Promise.all(list.map(function (x) { return c.put(lsnKey(x.id), new Response(x.bytes, { headers: { 'Content-Type': 'audio/mpeg' } })); }))
+        .then(function () { return c.keys(); }).then(function (ks) { for (var i = 0; i < ks.length - 600; i++) c.delete(ks[i]); });
+    }).catch(function () { });
+  }
+  function lsnFetch(files, tick) {
+    var out = {}, need = [];
+    return Promise.all(files.map(function (id) { return lsnCacheGet(id).then(function (b) { if (b) { out[id] = b; tick(); } else need.push(id); }); })).then(function () {
+      var batches = [], k = 0, err = null, i;
+      for (i = 0; i < need.length; i += 5) batches.push(need.slice(i, i + 5));
+      function one(b, tries) {
+        return call('audios', { files: b }).then(function (rs) {
+          var put = [];
+          (rs || []).forEach(function (r) {
+            if (r && r.b64) { try { var by = b64ToBytes(r.b64); out[r.file] = by.buffer.slice(by.byteOffset, by.byteOffset + by.byteLength); put.push({ id: r.file, bytes: by }); } catch (e) { } }
+            tick();
+          });
+          lsnCachePut(put);
+        }, function (e) { if (tries < 2) return one(b, tries + 1); err = e; b.forEach(function () { tick(); }); });
+      }
+      function worker() { if (k >= batches.length) return Promise.resolve(); return one(batches[k++], 0).then(worker); }
+      return Promise.all([worker(), worker(), worker()]).then(function () { if (err && !Object.keys(out).length) throw err; return out; });
+    });
+  }
+  function lsnResample(x, from, to) {
+    if (from === to) return x;
+    var r = from / to, m = Math.floor(x.length / r), out = new Float32Array(m), i;
+    for (i = 0; i < m; i++) { var p = i * r, a = Math.floor(p), f = p - a; out[i] = (x[a] || 0) * (1 - f) + (x[a + 1] || 0) * f; }
+    return out;
+  }
+  function lsnTrim(x, sr) { // 앞뒤 무음은 0.08초만 남겨요 (문장 사이 쉬는 시간을 고르게)
+    var th = 0.012, a = 0, b = x.length - 1, pad = Math.round(0.08 * sr);
+    while (a < b && Math.abs(x[a]) < th) a++;
+    while (b > a && Math.abs(x[b]) < th) b--;
+    if (b - a < sr * 0.1) return x;
+    return x.subarray(Math.max(0, a - pad), Math.min(x.length, b + pad + 1));
+  }
+  function lsnDecode(buf) {
+    function mono(ab) {
+      var n = ab.length, ch = ab.numberOfChannels, out = new Float32Array(n), k, i;
+      for (k = 0; k < ch; k++) { var d = ab.getChannelData(k); for (i = 0; i < n; i++) out[i] += d[i] / ch; }
+      return lsnTrim(lsnResample(out, ab.sampleRate, LSN_SR), LSN_SR);
+    }
+    function dec(ctx) {
+      return new Promise(function (res, rej) {
+        var p; try { p = ctx.decodeAudioData(buf.slice(0), res, rej); } catch (e) { rej(e); return; }
+        if (p && p.then) p.then(res, rej);
+      });
+    }
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, off = null;
+    try { off = new OAC(1, LSN_SR, LSN_SR); } catch (e) { off = null; }
+    return (off ? dec(off) : Promise.reject(new Error('x'))).then(mono, function () {
+      var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+      return dec(ctx).then(function (ab) { try { ctx.close(); } catch (e) { } return mono(ab); });
+    });
+  }
+  function lsnLoad() {
+    var L = S.lsn, list = L.D.sentences, files = [];
+    L.skip = list.filter(function (s) { return !s.file; }).length;
+    list.forEach(function (s) { if (s.file && !lsnPcm[s.file] && files.indexOf(s.file) < 0) files.push(s.file); });
+    L.need = files.length; L.got = 0;
+    var mine = L;
+    function tick() { mine.got++; if (S.lsn === mine && S.screen === 'listen') { var e = document.getElementById('lsLoad'); if (e) e.textContent = '소리를 불러오는 중 ' + Math.min(mine.got, mine.need) + '/' + mine.need; var b = document.getElementById('lsLoadBar'); if (b) b.style.width = Math.round(mine.got / Math.max(1, mine.need) * 100) + '%'; } }
+    lsnFetch(files, tick).then(function (bufs) {
+      return Object.keys(bufs).reduce(function (p, id) {
+        return p.then(function () { return lsnDecode(bufs[id]).then(function (pcm) { lsnPcm[id] = pcm; lsnPcmKeys.push(id); }, function () { }); });
+      }, Promise.resolve());
+    }).then(function () {
+      while (lsnPcmKeys.length > 160) delete lsnPcm[lsnPcmKeys.shift()];
+      if (S.lsn !== mine) return;
+      mine.items = list.filter(function (s) { return s.file && lsnPcm[s.file]; }).map(function (s) { return { s: s, pcm: lsnPcm[s.file] }; });
+      mine.skip = list.length - mine.items.length;
+      if (!mine.items.length) { mine.stage = 'err'; mine.err = '소리를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+      else { lsnBuild(mine); mine.stage = 'ready'; }
+      if (S.screen === 'listen') render();
+    }).catch(function (e) { if (S.lsn !== mine) return; mine.stage = 'err'; mine.err = e.message || '소리를 불러오지 못했어요.'; if (S.screen === 'listen') render(); });
+  }
+  function lsnBuild(L) {
+    var sr = LSN_SR, o = L.o, lead = Math.round(0.25 * sr), segs = [], total = lead;
+    L.items.forEach(function (it) {
+      var len = it.pcm.length, gap = o.gap === 'x' ? len + Math.round(0.5 * sr) : Math.round((o.gap === 'n' ? 0.4 : Number(o.gap)) * sr);
+      segs.push({ s: total / sr, e: (total + len) / sr, g: (total + len + gap) / sr, a: total, n: len });
+      total += len + gap;
+    });
+    var buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf), i;
+    function w(off, t) { for (var k = 0; k < t.length; k++) v.setUint8(off + k, t.charCodeAt(k)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, total * 2, true);
+    var pcm = new Int16Array(buf, 44, total);
+    L.items.forEach(function (it, k) {
+      var x = it.pcm, a = segs[k].a;
+      for (i = 0; i < x.length; i++) { var q = x[i] > 1 ? 1 : x[i] < -1 ? -1 : x[i]; pcm[a + i] = q < 0 ? q * 0x8000 : q * 0x7FFF; }
+    });
+    if (L.url) try { URL.revokeObjectURL(L.url); } catch (e) { }
+    L.url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    L.segs = segs; L.dur = total / sr;
+  }
+  function lsnEl() { if (!LAUD) { LAUD = document.createElement('audio'); LAUD.setAttribute('playsinline', ''); LAUD.preload = 'auto'; document.body.appendChild(LAUD); } return LAUD; }
+  function lsnStop() {
+    if (LAUD) try { LAUD.pause(); } catch (e) { }
+    if (lsnRaf) cancelAnimationFrame(lsnRaf); lsnRaf = 0;
+    try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'paused'; } catch (e) { }
+  }
+  function lsnIdx(t) { var g = S.lsn.segs, i; for (i = g.length - 1; i > 0; i--) if (t >= g[i].s - 0.02) return i; return 0; }
+  function lsnSeek(t, keepRep) {
+    var L = S.lsn, a = lsnEl();
+    try { a.currentTime = Math.max(0, Math.min(L.dur - 0.05, t)); } catch (e) { }
+    L.cur = lsnIdx(t); if (!keepRep) L.rep = 1; L.lastT = t; lsnPaint(true);
+  }
+  function lsnGo(i) { var L = S.lsn; i = Math.max(0, Math.min(L.segs.length - 1, i)); lsnSeek(L.segs[i].s); if (!L.playing) lsnPlay(true); }
+  function lsnPrev() { var L = S.lsn, a = lsnEl(), sg = L.segs[L.cur]; if (sg && a.currentTime - sg.s > 1.2) lsnSeek(sg.s); else lsnGo(L.cur - 1); }
+  function lsnNext() { lsnGo(S.lsn.cur + 1); }
+  function lsnPlay(on) {
+    var L = S.lsn, a = lsnEl();
+    if (!L || !L.url) return;
+    if (a.getAttribute('data-src') !== L.url) { a.src = L.url; a.setAttribute('data-src', L.url); }
+    a.preservesPitch = true; a.webkitPreservesPitch = true; a.playbackRate = L.o.rate; a.defaultPlaybackRate = L.o.rate;
+    a.loop = L.o.mode === 'a' && L.loops < L.o.rep;
+    if (!on) { a.pause(); L.playing = false; lsnPaint(true); return; }
+    if (L.finished) { L.finished = false; L.loops = 1; L.rep = 1; L.cur = 0; a.loop = L.o.mode === 'a' && L.o.rep > 1; try { a.currentTime = 0; } catch (e) { } L.lastT = 0; }
+    var p = a.play(); if (p && p.catch) p.catch(function () { L.playing = false; lsnPaint(true); });
+    L.playing = true; lsnMedia(L); lsnPaint(true); lsnLoop();
+  }
+  function lsnLoop() {
+    if (lsnRaf) cancelAnimationFrame(lsnRaf);
+    (function f() { lsnTick(); var L = S.lsn; lsnRaf = L && L.playing && S.screen === 'listen' ? requestAnimationFrame(f) : 0; })();
+  }
+  function lsnTick() {
+    var L = S.lsn, a = LAUD;
+    if (!L || !L.segs || !a || S.screen !== 'listen') return;
+    var o = L.o, t = a.currentTime;
+    if (o.mode === 's') {
+      var sg = L.segs[L.cur];
+      if (sg && t >= sg.g - 0.04 && L.rep < o.rep) { L.rep++; try { a.currentTime = sg.s; } catch (e) { } t = sg.s; L.lastT = t; lsnPaint(); return; }
+    } else if (L.lastT != null && t + 1 < L.lastT && L.playing) { // 처음으로 돌아왔어요
+      L.loops++; L.rep = 1;
+      if (L.loops >= o.rep) a.loop = false;
+    }
+    var k = lsnIdx(t);
+    if (k !== L.cur) { L.cur = k; if (o.mode === 's') L.rep = 1; }
+    L.lastT = t; lsnPaint();
+  }
+  function tm(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function lsnPaint(force) {
+    var L = S.lsn, a = LAUD;
+    if (!L || S.screen !== 'listen' || L.stage !== 'ready') return;
+    var t = a ? a.currentTime : 0, o = L.o, n = L.segs.length;
+    var st = document.getElementById('lsSt');
+    if (st) st.innerHTML = '문장 <b>' + (L.cur + 1) + '/' + n + '</b> · ' + (o.mode === 's' ? '문장 반복' : '전체 반복') + ' <b>' + (o.mode === 's' ? L.rep : Math.min(L.loops, o.rep)) + '/' + o.rep + '</b>' + (L.finished ? ' · 다 들었어요' : '');
+    var bar = document.getElementById('lsBar'); if (bar && !L.drag) bar.value = Math.round(t / Math.max(0.1, L.dur) * 1000);
+    var tt = document.getElementById('lsTime'); if (tt) tt.textContent = tm(t) + ' / ' + tm(L.dur);
+    var pb = document.getElementById('lsPlay'); if (pb && (force || pb.getAttribute('data-on') !== String(!!L.playing))) { pb.setAttribute('data-on', String(!!L.playing)); pb.innerHTML = L.playing ? IC.pause : IC.play; pb.setAttribute('aria-label', L.playing ? '멈추기' : '듣기'); }
+    if (force || L.painted !== L.cur) {
+      each('.lsen', function (r) { r.classList.toggle('on', +r.getAttribute('data-i') === L.cur); });
+      var on = app.querySelector('.lsen.on');
+      if (on && L.painted != null && L.painted !== L.cur && L.playing) try { on.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { }
+      L.painted = L.cur;
+    }
+  }
+  function lsnMedia(L) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      var D = L.D;
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'Day ' + D.n + ' · Lesson ' + D.les + ' (' + ((D.part || 0) + 1) + '/' + (D.parts || 2) + ')', artist: '실버북 마스터', album: '🎧 듣기' });
+      navigator.mediaSession.playbackState = L.playing ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', function () { lsnPlay(true); });
+      navigator.mediaSession.setActionHandler('pause', function () { lsnPlay(false); });
+      navigator.mediaSession.setActionHandler('previoustrack', function () { lsnPrev(); });
+      navigator.mediaSession.setActionHandler('nexttrack', function () { lsnNext(); });
+    } catch (e) { }
+  }
+  function vListen() {
+    var L = S.lsn, D = L.D, o = L.o;
+    var h = '<div class="top"><button class="ib" id="bk" aria-label="뒤로">' + IC.back + '</button><h1>🎧 듣기</h1></div>';
+    h += '<div class="card"><div class="trk-row">' + partPie(D, 52, !!D.done) + '<div style="flex:1;min-width:0"><div class="small muted">Day ' + D.n + ' · ' + md(D.date) + '</div>' +
+      '<div class="trk-big">Lesson ' + esc(D.les) + '</div><div class="small muted">' + partLong(D) + ' · ' + D.sentences.length + '문장</div></div></div>';
+    if (L.stage === 'load') {
+      h += '<div class="small muted" id="lsLoad" style="margin-top:14px">소리를 불러오는 중…</div><div class="bar" style="margin-top:8px"><i id="lsLoadBar" style="width:0%"></i></div>' +
+        '<div class="small muted" style="margin-top:8px">한 번 불러온 조각은 다음부터 바로 들을 수 있어요.</div>';
+    } else if (L.stage === 'err') {
+      h += '<div class="small" style="margin-top:14px;color:var(--warn)">' + esc(L.err) + '</div><button class="btn sec" id="lsRetry" style="margin-top:10px">다시 불러오기</button>';
+    } else {
+      h += '<div class="lsctl"><button class="ib lsbig2" id="lsPrev" aria-label="이전 문장">' + IC.prev + '</button><button class="lsbig" id="lsPlay" data-on="" aria-label="듣기">' + IC.play + '</button><button class="ib lsbig2" id="lsNext" aria-label="다음 문장">' + IC.next + '</button></div>' +
+        '<input type="range" id="lsBar" min="0" max="1000" value="0" aria-label="재생 위치"><div class="lsinfo"><span id="lsSt"></span><span id="lsTime" class="small muted"></span></div>' +
+        (L.skip ? '<div class="small muted" style="margin-top:6px">음성이 없는 문장 ' + L.skip + '개는 빼고 들어요.</div>' : '');
+    }
+    h += '</div>';
+    if (L.stage === 'ready') {
+      h += '<div class="card"><label class="f" style="margin-top:0">반복</label><div class="seg" style="margin-bottom:10px">' +
+        [['a', '조각 전체'], ['s', '문장마다']].map(function (m) { return '<button data-lm="' + m[0] + '" class="' + (o.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="lsrep"><button class="ib chip" id="lsM" aria-label="반복 줄이기">−</button><input type="number" id="lsN" min="1" max="100" inputmode="numeric" value="' + o.rep + '" aria-label="반복 횟수"><span>번</span><button class="ib chip" id="lsP" aria-label="반복 늘리기">+</button></div>' +
+        '<div class="lschips">' + [1, 3, 5, 10, 20, 50, 100].map(function (k) { return '<button class="chip' + (o.rep === k ? ' on' : '') + '" data-lr="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+        '<div class="small muted" style="margin-top:6px">' + (o.mode === 's' ? '한 문장을 ' + o.rep + '번 듣고 다음 문장으로 넘어가요.' : '조각을 끝까지 듣고 처음부터 다시, 모두 ' + o.rep + '번 들어요.') + '</div>' +
+        '<label class="f">문장 사이 쉬는 시간</label><div class="seg" style="margin-bottom:10px">' +
+        [['n', '짧게'], ['1', '1초'], ['2', '2초'], ['x', '따라 말할 틈']].map(function (m) { return '<button data-lg="' + m[0] + '" class="' + (o.gap === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+        (o.gap === 'x' ? '<div class="small muted" style="margin:-4px 0 8px">문장마다 그 문장 길이만큼 쉬어요. 듣고 바로 따라 말해 보세요.</div>' : '') +
+        '<label class="f">속도</label><div class="seg" style="margin-bottom:10px">' +
+        [0.75, 1, 1.25].map(function (r) { return '<button data-lrate="' + r + '" class="' + (o.rate === r ? 'on' : '') + '">' + r + '배</button>'; }).join('') + '</div>' +
+        '<label class="swrow"><input type="checkbox" id="lsKo"' + (o.ko ? ' checked' : '') + '><span>한글 뜻도 보기</span></label></div>';
+      h += '<div class="card" style="padding:8px">' + L.items.map(function (it, i) {
+        return '<button class="lsen" data-i="' + i + '"><span class="lsno">' + (i + 1) + '</span><span class="lstx"><span class="lsenw">' + esc(it.s.en) + '</span>' + (o.ko && it.s.ko ? '<span class="small muted">' + esc(it.s.ko) + '</span>' : '') + '</span></button>';
+      }).join('') + '</div>';
+    }
+    app.innerHTML = h;
+    document.getElementById('bk').onclick = function () { history.back(); };
+    if (L.stage === 'load') { if (!L.loading) { L.loading = true; lsnLoad(); } return; }
+    if (L.stage === 'err') { document.getElementById('lsRetry').onclick = function () { L.stage = 'load'; L.loading = false; render(); }; return; }
+    var a = lsnEl();
+    if (a.getAttribute('data-src') !== L.url) { a.src = L.url; a.setAttribute('data-src', L.url); try { a.currentTime = L.segs[L.cur] ? L.segs[L.cur].s : 0; } catch (e) { } }
+    a.onended = function () {
+      if (S.lsn !== L) return;
+      var last = L.segs[L.segs.length - 1];
+      if (L.o.mode === 's' && L.rep < L.o.rep && last) { L.rep++; L.cur = L.segs.length - 1; try { a.currentTime = last.s; } catch (e) { } L.lastT = last.s; var p = a.play(); if (p && p.catch) p.catch(function () { }); lsnPaint(); return; }
+      if (L.o.mode === 'a' && L.loops < L.o.rep) { L.loops++; try { a.currentTime = 0; } catch (e) { } L.lastT = 0; var q = a.play(); if (q && q.catch) q.catch(function () { }); lsnPaint(); return; }
+      L.playing = false; L.finished = true; lsnPaint(true); try { navigator.mediaSession.playbackState = 'paused'; } catch (e) { }
+    };
+    a.ontimeupdate = function () { if (S.lsn === L && L.playing && document.hidden) lsnTick(); };
+    a.onpause = function () { if (S.lsn === L && L.playing && !a.ended) { L.playing = false; lsnPaint(true); } };
+    a.onplay = function () { if (S.lsn === L && !L.playing) { L.playing = true; lsnPaint(true); lsnLoop(); } };
+    document.getElementById('lsPlay').onclick = function () { lsnPlay(!L.playing); };
+    document.getElementById('lsPrev').onclick = lsnPrev;
+    document.getElementById('lsNext').onclick = lsnNext;
+    var bar = document.getElementById('lsBar');
+    bar.oninput = function () { L.drag = true; var t = bar.value / 1000 * L.dur; document.getElementById('lsTime').textContent = tm(t) + ' / ' + tm(L.dur); };
+    bar.onchange = function () { L.drag = false; lsnSeek(bar.value / 1000 * L.dur); };
+    each('.lsen', function (r) { r.onclick = function () { lsnGo(+r.getAttribute('data-i')); }; });
+    function setOpt(k, v, rebuild) {
+      var was = L.playing, t0 = L.segs[L.cur] ? L.segs[L.cur].s : 0;
+      L.o[k] = v; lsnSaveOpt(L.o);
+      if (k === 'mode' || k === 'rep') { L.rep = 1; L.loops = 1; L.finished = false; }
+      if (rebuild) { if (was) a.pause(); L.playing = false; lsnBuild(L); a.src = L.url; a.setAttribute('data-src', L.url); }
+      a.playbackRate = L.o.rate; a.defaultPlaybackRate = L.o.rate;
+      var y = window.scrollY; render(); window.scrollTo(0, y);
+      if (rebuild) { lsnSeek(L.segs[L.cur] ? L.segs[L.cur].s : t0); if (was) lsnPlay(true); }
+      else { a.loop = L.o.mode === 'a' && L.loops < L.o.rep; lsnPaint(true); }
+    }
+    each('[data-lm]', function (b) { b.onclick = function () { setOpt('mode', b.getAttribute('data-lm')); }; });
+    each('[data-lr]', function (b) { b.onclick = function () { setOpt('rep', +b.getAttribute('data-lr')); }; });
+    each('[data-lg]', function (b) { b.onclick = function () { if (b.getAttribute('data-lg') !== L.o.gap) setOpt('gap', b.getAttribute('data-lg'), true); }; });
+    each('[data-lrate]', function (b) { b.onclick = function () { setOpt('rate', +b.getAttribute('data-lrate')); }; });
+    function repN(v) { v = Math.max(1, Math.min(100, Math.round(Number(v) || 1))); setOpt('rep', v); }
+    document.getElementById('lsM').onclick = function () { repN(L.o.rep - 1); };
+    document.getElementById('lsP').onclick = function () { repN(L.o.rep + 1); };
+    document.getElementById('lsN').onchange = function () { repN(this.value); };
+    document.getElementById('lsKo').onchange = function () { setOpt('ko', this.checked); };
+    lsnPaint(true);
+    if (L.playing) lsnLoop();
+  }
   // ---------- Day 화면 ----------
   function openDay(n) {
     call('trackDay', { coach: S.coach, n: n }).then(function (d) { S.day = d; go('day'); }).catch(function (e) { toast(e.message, 4000); });
@@ -396,9 +694,11 @@
       (lessonEnds(D, done) ? lessonBig(D.les, 150) : '') +
       (done ? '<button class="btn sec" id="dcert" style="margin-top:12px">💬 카톡 인증 문구 복사</button>' : '<div class="small muted" style="margin-top:10px">' + (D.needK ? '① ②를 모두 한 번씩 다 말하면 부엉이 도장을 받아요.' : '① 듣고 따라 말하기를 다 하면 부엉이 도장을 받아요. ②는 더 연습하고 싶을 때 해요.') + ' 결과(O·△·X)는 상관없어요.</div>') + '</div>';
     h += stepCard(1, 'l', l, n) + stepCard(2, 'k', k, n);
+    if (lsnCan(D)) h += '<button class="btn sec" id="dlsn" style="margin-bottom:12px">🎧 이 조각 듣기</button>';
     app.innerHTML = h;
     document.getElementById('bk').onclick = function () { history.back(); };
     var dc = document.getElementById('dcert'); if (dc) dc.onclick = function () { shareDayCert(dayX(D)); };
+    var dls = document.getElementById('dlsn'); if (dls) dls.onclick = function () { openListen(D.n); };
     each('[data-sm]', function (b) { b.onclick = function () { startDay(b.getAttribute('data-sm')); }; });
   }
   function stepCard(i, mode, c, n) {
@@ -504,7 +804,7 @@
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) { }
     if (playing) { playing.classList.remove('playing'); playing = null; }
   }
-  function stopAll() { stopPlay(); stopListen(true); }
+  function stopAll() { stopPlay(); stopListen(true); lsnStop(); }
   function playUrl(url, rate, btn, quiet) {
     var a = audioEl();
     if (a.getAttribute('data-src') !== url) { a.src = url; a.setAttribute('data-src', url); }
