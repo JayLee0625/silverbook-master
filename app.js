@@ -195,7 +195,7 @@
   function pump() {
     if (saving || !saveQ.length) return;
     saving = true;
-    call('attempt', saveQ[0]).then(function () { saveQ.shift(); saving = false; pump(); })
+    call('attempt', saveQ[0]).then(function () { saveQ.shift(); saving = false; if (!saveQ.length && S.refreshAfterSave) { S.refreshAfterSave = false; refreshHome(); } pump(); })
       .catch(function () { saving = false; setTimeout(pump, 4000); });
   }
 
@@ -251,7 +251,7 @@
       er.textContent = '';
       if (v.toLowerCase() === 'admin') { bootThen(function () { adminGate(); }, er); return; }
       call('enter', { name: v }).then(function (r) {
-        S.coach = r.name; S.home = r;
+        S.coach = r.name; S.home = r; applyLocal(r);
         saveRecent([r.name].concat(recentNames().filter(function (x) { return x !== r.name; })));
         go('home');
       }).catch(function (e) {
@@ -266,7 +266,19 @@
   }
 
   // ---------- 홈 ----------
-  function refreshHome() { call('home', { coach: S.coach }).then(function (r) { S.home = r; if (S.screen === 'home') render(); }).catch(function () { }); }
+  function refreshHome() { call('home', { coach: S.coach }).then(function (r) { S.home = r; applyLocal(r); if (S.screen === 'home') render(); }).catch(function () { }); }
+  // 이 휴대폰에서 방금 받은 도장: 서버 저장이 늦어도 홈·달력에 바로 보이게 덧입혀요 (서버에 저장되면 저절로 빠져요)
+  function applyLocal(H) {
+    var L = S.localDone, T = H && H.track;
+    if (!L || !T || !T.days) return;
+    Object.keys(L).forEach(function (n) {
+      var x = T.days[n - 1], m = L[n];
+      if (!x) return;
+      if (x.st === 'done' || x.st === 'late') { delete L[n]; return; }
+      x.st = m.st; x.done = m.done; x.late = m.late; x.l = Math.max(x.l || 0, m.l); x.k = Math.max(x.k || 0, m.k); delete x.left;
+      if (T.stats) { T.stats.stamps = (T.stats.stamps || 0) + 1; if (m.late) T.stats.late = (T.stats.late || 0) + 1; }
+    });
+  }
   function vHome() {
     var H = S.home || { parts: [], today: 0, goal: 20 }, T = H.track || { on: false }, done = H.today >= H.goal, rv = H.review || { l: 0, k: 0 };
     if (S.homeStale) { S.homeStale = false; refreshHome(); }
@@ -324,6 +336,15 @@
     }
     if (!T.wait) h += '<div class="trk-stats"><span>🔥 연속 <b>' + st.streak + '</b>일</span><span>이번 주 <b>' + st.week.done + '/' + st.week.total + '</b></span><span>도장 <b>' + st.stamps + '</b>개</span></div>';
     h += '</div>';
+    var lateNew = (T.days || []).filter(function (d) { return d.st === 'late' && d.done && d.done >= ymdAdd(T.today, -1); }).reverse();
+    if (lateNew.length) {
+      h += '<div class="card"><div class="trk-h"><span class="trk-k">💬 늦은 도장 인증</span><span class="small muted">오늘·어제 받은 늦은 도장</span></div>' +
+        lateNew.map(function (d) {
+          return '<div class="oday"><div style="flex:none">' + owlStamp(d.n, 40, -6) + '</div><div style="flex:1;min-width:0"><b>Day ' + d.n + '</b> <span class="small muted">' + md(d.date) + ' · L' + esc(d.les) + ' ' + ((d.part || 0) + 1) + '/' + (d.parts || 2) + '</span>' +
+            '<div class="small" style="color:var(--warn)">' + md(d.done) + '에 늦은 도장</div></div>' +
+            '<button class="btn sm sec" style="flex:none" data-cert="' + d.n + '">💬 인증 복사</button></div>';
+        }).join('') + '<div class="small muted" style="margin-top:6px">지난 도장도 달력에서 날짜를 누르면 인증 문구를 복사할 수 있어요.</div></div>';
+    }
     var open = (T.days || []).filter(function (d) { return d.st === 'open'; });
     if (open.length) {
       h += '<div class="card"><div class="trk-h"><span class="trk-k">⏰ 밀린 Day 보충</span></div><div class="small muted" style="margin:2px 0 4px">' + T.lateDays + '일 안에 하면 늦은 도장을 받아요.</div>' +
@@ -721,7 +742,10 @@
     if (D.rec[mode].indexOf(id) < 0) D.rec[mode].push(id);
     if (!D.done && D.open && dayCount(D, 'l') >= D.sentences.length && (!D.needK || dayCount(D, 'k') >= D.sentences.length)) {
       D.done = (S.home && S.home.track && S.home.track.today) || '1'; D.late = D.st === 'open'; D.st = D.late ? 'late' : 'done';
-      S.homeStale = true;
+      S.homeStale = true; S.refreshAfterSave = true;
+      S.localDone = S.localDone || {};
+      S.localDone[D.n] = { st: D.st, done: D.done, late: D.late, l: dayCount(D, 'l'), k: dayCount(D, 'k') };
+      applyLocal(S.home);
       var ends = lessonEnds(D, true);
       setTimeout(function () { stampAnim(D.n, D.late, ends ? D.les : ''); }, 250);
     }
